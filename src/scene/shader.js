@@ -179,7 +179,7 @@ void main(){
   if (lens > 0.){ // the waterline across the lens
     float y = lens + .010 * sin(v.x * 7. + t * 1.1) + .006 * sin(v.x * 17. - t * 1.7) + .004 * sin(v.x * 31. + t * 2.9), e = v.y - y; tint = finish;
     if (e < .012){ vec3 u = tone(under(d, tint)); float band = smoothstep(.012, .0, e); c = mix(c * .8, u, band); c = mix(c, vec3(.75, .93, .95) * mix(1., .3, dusk), smoothstep(.006, .0, abs(e)) * .55); c *= 1. - .35 * smoothstep(.022, .004, -e) * smoothstep(-.03, -.004, e); } }
-  if (yard > .5 && (uv.x < 0. || uv.x > 1. || uv.y < 0. || uv.y > 1.)) c = vec3(.0065, .0143, .0109);
+  if (yard > .5 && (uv.x < 0. || uv.x > 1. || uv.y < 0. || uv.y > 1.)) c = vec3(.791, .839, .831);
   vec3 out_ = pow(max(c, 0.), vec3(1. / 2.2)); o = vec4(out_ + (hash(v * 731. + fract(t)) - .5) / 255., 1.);
 }`;
 

@@ -72,3 +72,12 @@ if (jobs) {
     draw();
   });
 }
+
+/* the plates step aside while you read down, and come back as soon as you scroll up */
+let last = scrollY;
+addEventListener("scroll", () => {
+  const y = scrollY;
+  if (Math.abs(y - last) < 8) return;
+  document.documentElement.classList.toggle("away", y > last && y > 240);
+  last = y;
+}, { passive: true });

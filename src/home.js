@@ -406,7 +406,7 @@ setInterval(() => { if (at === "yard" && photo && taps.length === 4 && stage && 
 /* ---------- start */
 const dock = $(".dock");
 if (dock) new ResizeObserver(() => root.style.setProperty("--dock", `${dock.offsetHeight}px`)).observe(dock);
-addEventListener("resize", () => { if (!box.hidden) dots(); });
+addEventListener("resize", () => { if (!box.hidden) dots(); tell(); });
 tell();
 for (const p of $$("[data-panel]")) p.hidden = p.dataset.panel !== at;
 document.body.dataset.stop = at;

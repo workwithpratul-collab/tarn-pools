@@ -190,3 +190,22 @@ test("the menu opens, closes and gives focus back, and the call sheet opens", as
   await page.locator("#call [data-close]").click();
   await expect(page.locator("#call")).toBeHidden();
 });
+test("the plates step aside on the way down and come back on the way up", async ({ page }) => {
+  await page.goto("./safety/");
+  const up = () => page.locator(".top").evaluate((e) => e.getBoundingClientRect().bottom > 0);
+  for (const y of [300, 520]) { await page.evaluate((y) => scrollTo(0, y), y); await page.waitForTimeout(150); }
+  await expect.poll(up).toBe(false);
+  await page.evaluate(() => scrollTo(0, 400));
+  await expect.poll(up).toBe(true);
+});
+test("nothing in the bottom bar touches anything else", async ({ page }) => {
+  await quick(page);
+  for (const w of [360, 720, 800, 900, 1024, 1140, 1280, 1419, 1420, 1500, 1600, 1920]) {
+    await page.setViewportSize({ width: w, height: 760 });
+    await page.waitForTimeout(150);
+    const gap = await page.evaluate(() => { const nav = [...document.querySelectorAll(".dock nav button")].map((b) => b.getBoundingClientRect()).filter((r) => r.width), p = /** @type {Element} */ (document.querySelector("#price")).getBoundingClientRect(), d = /** @type {Element} */ (document.querySelector(".dock")).getBoundingClientRect(), s = /** @type {Element} */ (document.querySelector("#panels")).getBoundingClientRect(); return { price: Math.min(...nav.map((r) => r.left)) - p.right, end: d.right - Math.max(...nav.map((r) => r.right)), panel: s.right <= d.left + 1 || s.bottom <= d.top + 1 }; });
+    expect(gap.price, `price at ${w}`).toBeGreaterThan(3);
+    expect(gap.end, `end at ${w}`).toBeGreaterThan(3);
+    expect(gap.panel, `panel at ${w}`).toBe(true);
+  }
+});
