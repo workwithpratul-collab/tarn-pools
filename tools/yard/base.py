@@ -115,7 +115,7 @@ def hdri(f, st=1., rz=0, tint=(1, 1, 1), sun=None, cam=None):
 def camera(loc, aim, fov, vertical=False, shift=(0, 0)):
     c = bpy.data.cameras.new("c"); o = bpy.data.objects.new("c", c); col.objects.link(o); sc.camera = o; c.clip_end = 900; c.clip_start = .01; c.sensor_fit = "VERTICAL" if vertical else "HORIZONTAL"; c.angle = rad(fov); c.shift_x, c.shift_y = shift; o.location = loc; o.rotation_euler = (Vector(aim) - Vector(loc)).to_track_quat("-Z", "Y").to_euler(); return o
 def engine(q):
-    sc.render.engine = "CYCLES"; c = sc.cycles; c.samples = q["spp"]; c.use_adaptive_sampling = True; c.adaptive_threshold = q.get("noise", .015); c.use_denoising = False; c.max_bounces = q.get("bounces", 8); c.diffuse_bounces = 4; c.glossy_bounces = 4; c.transmission_bounces = 8; c.transparent_max_bounces = 32; c.sample_clamp_indirect = 8; c.sample_clamp_direct = 0; c.use_light_tree = True; c.blur_glossy = .5
+    sc.render.engine = "CYCLES"; c = sc.cycles; c.samples = q["spp"]; c.use_adaptive_sampling = True; c.adaptive_threshold = q.get("noise", .015); c.use_denoising = False; c.max_bounces = q.get("bounces", 8); c.diffuse_bounces = 4; c.glossy_bounces = 4; c.transmission_bounces = max(8, q.get("bounces", 8)); c.transparent_max_bounces = 32; c.sample_clamp_indirect = 8; c.sample_clamp_direct = 0; c.use_light_tree = True; c.blur_glossy = .5
     sc.render.resolution_x, sc.render.resolution_y = q["w"], q["h"]; sc.render.resolution_percentage = q.get("pct", 100); sc.render.use_persistent_data = False; sc.render.film_transparent = q.get("clear", False)
     if GPU:
         p = bpy.context.preferences.addons["cycles"].preferences; p.compute_device_type = "OPTIX"; p.get_devices(); [setattr(d, "use", d.type == "OPTIX") for d in p.devices]; c.device = "GPU"
@@ -139,7 +139,7 @@ def tone(c, k0=.72):
     c = np.maximum(c, 0); p = c.max(2, keepdims=True); t = np.where(p < k0, p, 1 - (1 - k0) ** 2 / (p + 1 - 2 * k0 + 1e-9)); c = c * t / np.maximum(p, 1e-6); g = 1 - 1 / (.12 * (p - t) + 1); return np.clip(c * (1 - g) + t * g, 0, 1) ** (1 / 2.2)
 def shoot(q, look=True, extra=None):
     """Renders the scene as it stands into OUT/<out>.webp, or .png when it needs a clear background."""
-    engine(q); name = q["out"]; tmp = os.path.join(OUT, "exr", name); os.makedirs(tmp, exist_ok=True); [os.remove(os.path.join(tmp, f)) for f in os.listdir(tmp)]; nodes(tmp + os.sep); log("render", name, "objects", len(bpy.data.objects)); sc.render.filepath = os.path.join(tmp, "c.png"); bpy.ops.render.render(write_still=False)
+    engine(q); name = q["out"]; tmp = os.path.join(OUT, "exr", name); os.path.isfile(tmp) and os.remove(tmp); os.makedirs(tmp, exist_ok=True); [os.remove(os.path.join(tmp, f)) for f in os.listdir(tmp)]; nodes(tmp + os.sep); log("render", name, "objects", len(bpy.data.objects)); sc.render.filepath = os.path.join(tmp, "c.png"); bpy.ops.render.render(write_still=False)
     a, ch = readexr(os.path.join(tmp, "x.exr")); c = np.nan_to_num(a[..., [ch.index("c." + k) for k in "RGB"]]) * q.get("ev", 1.); al = a[..., ch.index("a.A")] if "a.A" in ch else None; rng = np.random.default_rng(3); al = None if al is None else np.clip(al, 0, 1)
     if q.get("clear"): u = c / np.maximum(al[..., None], 1e-3); write(os.path.join(OUT, name + ".png"), np.concatenate([np.clip(tone(u) * 255 + rng.random(c.shape) - .5 + .5, 0, 255), al[..., None] * 255], 2).astype(np.uint8)); 
     else: write(os.path.join(OUT, name + ".webp"), np.clip(tone(c) * 255 + rng.random(c.shape), 0, 255).astype(np.uint8), q.get("q", 90))

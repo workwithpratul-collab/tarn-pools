@@ -4,7 +4,7 @@ A concept website, pool designer and job board for a fictional pool builder in t
 
 **Live:** https://workwithpratul-collab.github.io/tarn-pools/
 
-You stand in front of an empty pool and fill it. Then you pick a shape, scroll down through the water to choose the finish and see the cost of each part, look at the five layers under the floor, and come up on a warm evening with your own pool in front of you.
+You arrive in a backyard with an empty pool and fill it. Then the camera walks you through the yard: pick a shape and stone, go into the water to choose its color and look under the floor, add a fence, heater or cover, put the pool into a photo of your own backyard, and end on a warm evening with your pool, its price and one short form.
 
 ## Run it
 
@@ -24,11 +24,11 @@ Pushing to `main` runs every check and then publishes.
 | Folder | What is in it |
 |---|---|
 | `src/domain/` | Shapes, prices, dates and leads. No page access, always tested |
-| `src/water/` | The water: bent light, shade, reflections, the cutaway |
-| `src/home.js` | The first page: filling, choosing, going down, sending |
+| `src/scene/` | The walk between pictures, the water, fence, cover and steam |
+| `src/home.js` | The first page: walking, choosing, the photo tool, sending |
 | `src/data/facts.js` | Sample pools, build stages, towns |
 | `pages/` | Page templates |
-| `public/yard/` | The backyard, once for every shape, stone, time and screen |
+| `public/yard/` | The yard from five places, for every shape, stone and screen, with depth |
 | `tools/yard/` | The Blender scripts that made the pictures |
 
 Read [DECISIONS.md](DECISIONS.md) for why it is built this way and [docs/HANDOVER.md](docs/HANDOVER.md) for what a real builder has to supply.

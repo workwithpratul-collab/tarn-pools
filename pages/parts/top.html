@@ -1,12 +1,26 @@
     <a class="skip" href="#main">Skip to the page</a>
     <header class="top">
-      <a class="name" href="%up%" data-me="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 1h10v10H1zM13 1h10v10H13zM1 13h10v10H1z" /><path class="w" d="M13 13h10v10H13z" /></svg>Tarn Pools</a>
-      <button type="button" class="open-menu" aria-expanded="false" aria-controls="menu">Menu</button>
-      <nav id="menu" aria-label="Pages">
+      <a class="name" href="%up%" data-me="home"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M2 3h24v22H2z" /><path class="w" d="M6 13c3-2.4 5-2.4 8 0s5 2.4 8 0v8H6z" /></svg>Tarn Pools</a>
+      <button type="button" class="ring" id="ring"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3 9.600 8.200 7.300 10c1.300 2.900 3.500 5.200 6.500 6.600l1.900-2.300 5.300 2.500c-.2 2.600-1.600 4.200-4.200 4.200C9.900 21 3 14 3 7.200 3 4.600 4.400 3.200 7 3z" /></svg><span>Call about <i id="ringwhat">a pool</i></span></button>
+      <button type="button" class="open-menu" aria-expanded="false" aria-controls="menu"><span class="lines" aria-hidden="true"></span><span class="word">Menu</span></button>
+    </header>
+    <div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="Menu" inert>
+      <nav aria-label="Pages">
+        <a href="%up%" data-me="home">Design your pool</a>
         <a href="%up%pools/" data-me="pools">Finished pools</a>
         <a href="%up%calendar/" data-me="calendar">Build calendar</a>
         <a href="%up%safety/" data-me="safety">Safety</a>
         <a href="%up%area/" data-me="area">Where we build</a>
-        <a href="%up%office/" data-me="office">For the builder</a>
       </nav>
-    </header>
+      <p class="low"><a href="tel:+15125550100">(512) 555-0100</a><a href="%up%office/" data-me="office">For the builder: job board</a><a href="%up%plain/" data-me="plain">This site as plain text</a></p>
+    </div>
+    <dialog id="call" aria-labelledby="callh">
+      <div class="paper">
+        <h2 id="callh">Talk to us about <span id="callwhat">your pool</span></h2>
+        <a class="go" href="tel:+15125550100">Call (512) 555-0100</a>
+        <p>If we are down in a hole and miss you, this text reaches your phone within seconds:</p>
+        <p class="text" id="autotext">Sorry we missed you, we are on a dig. Send us your pool here and we will call you back today.</p>
+        <p class="fine">A concept with a sample number. No call is answered and no text is sent.</p>
+        <button type="button" class="quiet" data-close>Close</button>
+      </div>
+    </dialog>

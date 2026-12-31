@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EXTRAS, FINISHES, LAYERS, SHAPES, START, STONES, allowed, fromLink, parts, swimBy, toLink, total, weeks } from "../../src/domain/pool.js";
+import { EXTRAS, FINISHES, SHAPES, START, STONES, allowed, fromLink, parts, swimBy, toLink, total, weeks } from "../../src/domain/pool.js";
 import { check, open, order, samples, waited } from "../../src/domain/leads.js";
 import { STAGES } from "../../src/data/facts.js";
 
@@ -45,4 +45,3 @@ describe("the board", () => {
     expect(check({ name: "Ann", phone: "+1 (512) 555-0101" })).toEqual({});
   });
 });
-it("the layers do not overlap", () => LAYERS.forEach((l, i) => i && expect(l.band[1]).toBeLessThanOrEqual(LAYERS[i - 1].band[0] + 0.12)));

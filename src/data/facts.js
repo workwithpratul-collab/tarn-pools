@@ -1,10 +1,10 @@
 // Samples. A real builder replaces all of this. See docs/HANDOVER.md.
 /** @type {{id:string, name:string, text:string, alt:string, pool:import("../domain/pool.js").Pool}[]} */
 export const DONE = [
-  { id: "long-white", name: "The first swim of the day", text: "A straight 40 feet for somebody who swims before work. The steps are at the house end, so nobody walks round the pool dripping.", alt: "A long straight pool with pale blue water in front of a limestone house", pool: { shape: "long", stone: "cream", finish: "white", extras: ["fence"] } },
-  { id: "free-sand", name: "Round the old oak", text: "The curve keeps the digging clear of the tree roots. The sand finish gives soft green water that suits the garden.", alt: "A curved pool with soft green water and cream stone", pool: { shape: "free", stone: "cream", finish: "sand", extras: ["fence", "heat"] } },
-  { id: "spa-dark", name: "Built for October", text: "A warm shelf beside a dark pool. Dark pebble takes in more sun, and the heater does the rest when evenings cool.", alt: "A dark pool with a raised warm shelf, lit in the evening", pool: { shape: "spa", stone: "grey", finish: "dark", extras: ["fence", "heat", "cover"] } },
-  { id: "long-blue", name: "Four children and a cover", text: "Straight sides, so an automatic cover can close over the water with one key when nobody is watching it.", alt: "A long pool with strong blue water and gray stone", pool: { shape: "long", stone: "grey", finish: "blue", extras: ["fence", "cover"] } },
+  { id: "oak", name: "Around the old oak", text: "The curve keeps the digging clear of the tree roots. The sand finish gives soft green water that suits the garden.", alt: "A curved pool with soft green water beside an oak and a stone house with a metal roof", pool: { shape: "free", stone: "cream", finish: "sand", extras: ["fence", "heat"] } },
+  { id: "hill", name: "Built for October", text: "A warm shelf beside a dark pool, a fire, and a pergola with string lights. The heater does the rest when evenings cool.", alt: "A dark pool at dusk with a cedar pergola, string lights and hills behind", pool: { shape: "spa", stone: "grey", finish: "dark", extras: ["fence", "heat", "cover"] } },
+  { id: "kids", name: "Four children and a cover", text: "Straight sides, so an automatic cover can close over the water with one key when nobody is watching it.", alt: "A long blue pool with gray stone in front of a white two story house", pool: { shape: "long", stone: "grey", finish: "blue", extras: ["fence", "cover"] } },
+  { id: "dawn", name: "The first swim of the day", text: "A straight 40 feet for somebody who swims before work. The steps are at the house end, so nobody walks around the pool dripping.", alt: "A long pale pool in the evening in front of a low glass house with its lights on", pool: { shape: "long", stone: "cream", finish: "white", extras: ["fence"] } },
 ];
 /** Weeks add up to the building time of The Long One. */
 export const STAGES = [
@@ -16,4 +16,14 @@ export const STAGES = [
   { name: "Fence, equipment and inspection", weeks: 2, what: "Pump, filter and lights go in. The fence goes up before any water does.", you: "The city inspector visits. We are there, you do not have to be." },
   { name: "Finish and fill", weeks: 1, what: "The finish is troweled on in one day and the water goes in the next morning. It cannot wait and it cannot stop halfway.", you: "You turn on the tap." },
 ];
-export const TOWNS = [["Dripping Springs", 6], ["Wimberley", 14], ["Austin, west side", 22], ["Blanco", 26], ["New Braunfels", 38], ["Marble Falls", 40], ["Boerne", 52], ["Fredericksburg", 55]].map(([name, miles]) => ({ name, miles }));
+/** Bearing in degrees from north. @type {{name:string, miles:number, bearing:number, left?:boolean, dy?:number}[]} */
+export const TOWNS = [
+  { name: "Dripping Springs", miles: 6, bearing: 330, left: true, dy: -1 },
+  { name: "Wimberley", miles: 14, bearing: 200, left: true },
+  { name: "Austin, west side", miles: 22, bearing: 72 },
+  { name: "Blanco", miles: 26, bearing: 250, left: true },
+  { name: "New Braunfels", miles: 38, bearing: 187 },
+  { name: "Marble Falls", miles: 40, bearing: 334, left: true },
+  { name: "Boerne", miles: 52, bearing: 231 },
+  { name: "Fredericksburg", miles: 55, bearing: 281, dy: -3 },
+];

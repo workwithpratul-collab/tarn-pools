@@ -1,9 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
+/** @typedef {import("@playwright/test").Page} Page */
 const PAGES = ["", "pools/", "calendar/", "safety/", "area/", "plain/", "office/"];
-const D = "document.querySelector";
-/** @param {import("@playwright/test").Page} page */
+const STOPS = ["arrive", "stone", "water", "yours", "yard", "night"];
+/** @param {Page} page */
 const watch = (page) => {
   /** @type {string[]} */
   const bad = [];
@@ -12,86 +13,147 @@ const watch = (page) => {
   page.on("response", (r) => r.status() >= 400 && bad.push(`${r.status()} ${r.url()}`));
   return bad;
 };
-const full = async (/** @type {import("@playwright/test").Page} */ page) => {
-  await page.goto("./?probe&shape=long");
-  await expect(page.locator("#dock")).toBeVisible({ timeout: 20000 });
+const walk = async (/** @type {Page} */ page, /** @type {string} */ to) => {
+  for (let i = 0; i < 6 && (await page.locator(`[data-panel="${to}"]`).isHidden()); i++) {
+    const b = page.locator(`#stops [data-go="${to}"]`);
+    if (await b.isVisible()) await b.click();
+    else await page.locator("#next").click();
+    await page.waitForTimeout(600);
+    await expect.poll(() => page.evaluate(() => !(/** @type {any} */ (window).tarn?.stage) || /** @type {any} */ (window).tarn.stage.still), { timeout: 20000 }).toBe(true);
+    await page.waitForTimeout(150);
+  }
+  await expect(page.locator(`[data-panel="${to}"]`)).toBeVisible();
 };
+/** The page with little motion, so a test does not wait for the camera. @param {Page} page */
+const quick = async (page, path = "./?probe") => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(path);
+  await expect(page.locator(".scene.live, html.flat").first()).toBeAttached({ timeout: 25000 });
+};
+const axe = async (/** @type {Page} */ page) => (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`);
+
 for (const p of PAGES)
   test(`/${p} loads clean, fits and is accessible`, async ({ page }) => {
     const bad = watch(page);
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto(`./${p}`);
-    await page.waitForLoadState("networkidle");
+    await page.goto(`./${p}${p ? "" : "?probe"}`);
+    await page.waitForLoadState("load");
+    await page.waitForTimeout(1200);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     await expect(page.locator("h1")).toHaveCount(1);
-    await expect(page.locator("body")).toContainText("concept");
-    const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
-    expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
+    await expect(page.locator("body")).toContainText("This is a concept");
+    expect(await axe(page)).toEqual([]);
     expect(bad).toEqual([]);
   });
-test("the pool fills when it is asked to, and only then the shapes appear", async ({ page }) => {
-  await page.goto("./?probe");
-  await expect(page.locator(".yard.live")).toBeVisible({ timeout: 20000 });
-  await expect(page.locator("#dock")).toBeHidden();
+test("the pool fills when it is asked to", async ({ page }) => {
+  await quick(page);
   await page.locator("#tap").click();
-  await expect(page.locator("#dock")).toBeVisible({ timeout: 20000 });
+  await expect(page.locator("#begin")).toBeVisible();
   await expect(page.locator("#tap")).toBeHidden();
 });
+test("every place opens, is accessible and keeps its buttons free", async ({ page }) => {
+  test.setTimeout(150000);
+  const bad = watch(page);
+  await quick(page);
+  for (const s of STOPS) {
+    await walk(page, s);
+    expect(await axe(page), s).toEqual([]);
+    const hidden = await page.evaluate((s) => {
+      const out = [], bar = /** @type {Element} */ (document.querySelector(".top")).getBoundingClientRect().bottom;
+      for (const b of document.querySelectorAll(`[data-panel="${s}"] button, [data-panel="${s}"] .go, .dock button, .top button`)) {
+        const r = b.getBoundingClientRect();
+        if (!r.width || b.closest("[hidden]")) continue;
+        b.scrollIntoView({ block: "nearest" });
+        const q = b.getBoundingClientRect(), at = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
+        if (!(at && (b.contains(at) || at.contains(b))) || q.left < 0 || q.right > innerWidth + 1 || q.bottom > innerHeight + 1 || (!b.closest(".top") && q.top < bar - 1)) out.push(b.textContent?.trim() || b.id);
+      }
+      return out;
+    }, s);
+    expect(hidden, s).toEqual([]);
+  }
+  expect(bad).toEqual([]);
+});
+for (const [w, h] of [[1366, 600], [1024, 768], [820, 1180], [844, 390], [360, 640], [1920, 1080]])
+  test(`the headline and its button fit on ${w} by ${h}`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await quick(page);
+    for (const s of ["#h1", "#tap", "#price", ".open-menu"]) {
+      const b = await page.locator(s).boundingBox();
+      expect(b && b.x >= 0 && b.y >= 0 && b.x + b.width <= w + 1 && b.y + b.height <= h + 1, s).toBeTruthy();
+    }
+  });
 test("a new shape changes the picture, the words and the price", async ({ page }) => {
-  await full(page);
-  const before = await page.locator("#sum").textContent();
-  const shot = (await page.locator("html.flat").count()) ? Buffer.alloc(0) : await page.locator("#hero canvas").screenshot();
+  await quick(page);
+  await walk(page, "stone");
+  const before = await page.locator("#pcost").textContent(), flat = await page.locator("html.flat").count();
+  await page.waitForTimeout(800);
+  const shot = flat ? null : await page.locator(".glass canvas").screenshot();
   await page.locator('[data-shape="spa"]').click();
   await expect(page.locator("#say")).toContainText("spa 7");
-  await expect(page.locator("#sum")).not.toHaveText(before ?? "");
-  if (await page.locator("html.flat").count()) return; // no graphics here, so there is no moving picture to compare
-  await page.waitForTimeout(4000);
-  expect(Buffer.compare(shot, await page.locator("#hero canvas").screenshot())).not.toBe(0);
+  await expect(page.locator("#pcost")).not.toHaveText(before ?? "");
+  if (!shot) return;
+  await page.waitForTimeout(3500);
+  expect(Buffer.compare(shot, await page.locator(".glass canvas").screenshot())).not.toBe(0);
 });
-test("nothing covers the buttons on the first screen", async ({ page }) => {
-  await full(page);
-  for (const s of ["long", "spa", "free"])
-    expect(await page.evaluate((s) => { const b = document.querySelector(`[data-shape="${s}"]`), r = /** @type {Element} */ (b).getBoundingClientRect(); return [0.1, 0.5, 0.9].every((k) => b?.contains(document.elementFromPoint(r.left + r.width * k, r.top + r.height / 2))) && r.bottom <= innerHeight; }, s)).toBe(true);
-});
-test("the finish changes the bill", async ({ page }) => {
-  await full(page);
-  await page.evaluate(`${D}("#d3").scrollIntoView({block:"center",behavior:"instant"})`);
+test("the finish and the extras change the bill", async ({ page }) => {
+  await quick(page);
+  await walk(page, "water");
   await page.locator('[data-finish="dark"]').click();
+  await walk(page, "yours");
+  await page.locator('[value="heat"]').check({ force: true });
+  await page.locator("#price").click();
   await expect(page.locator('#parts [data-id="finish"]')).toContainText("Dark pebble$12,000 to $15,000");
-  await page.evaluate(`${D}("#d5").scrollIntoView({block:"center",behavior:"instant"})`);
-  await page.getByText("Heater").click();
   await expect(page.locator('#parts [data-id="heat"]')).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#bill")).toBeHidden();
+  await expect(page.locator("#price")).toBeFocused();
 });
 test("a curved pool explains why it has no automatic cover", async ({ page }) => {
-  await full(page);
-  await page.locator('[data-shape="free"]').click();
+  await quick(page, "./?probe&shape=free");
+  await walk(page, "yours");
   await expect(page.locator('[value="cover"]')).toBeDisabled();
   await expect(page.locator("#xsay")).toContainText("straight sides");
 });
-test("each layer can be reached with a tap", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await full(page);
-  await page.evaluate(`${D}("#d8").scrollIntoView({behavior:"instant"})`);
-  await expect(page.locator(".floor.here")).toBeVisible();
+test("each layer under the floor can be reached with a tap", async ({ page }) => {
+  await quick(page);
+  await walk(page, "water");
+  await page.locator("#dig").click();
   for (const [i, name] of [[2, "The steel"], [4, "The gravel bed"], [0, "The finish"]]) {
     await page.locator(`[data-layer="${i}"]`).click();
-    await expect(page.locator("#tell h3")).toHaveText(String(name));
+    await expect(page.locator("#layer h3")).toHaveText(String(name));
   }
+  await page.locator("#undig").click();
+  await expect(page.locator("#dig")).toBeFocused();
+});
+test("the sample yard gets a pool, and four taps move it", async ({ page }) => {
+  await quick(page);
+  await walk(page, "yard");
+  await page.locator("#sample").click();
+  if (await page.locator("html.flat").count()) return;
+  await expect(page.locator(".scene.placed")).toBeVisible();
+  await page.locator("#again").click();
+  await expect(page.locator("#ysay")).toContainText("four corners");
+  const f = await page.evaluate(() => { const b = /** @type {Element} */ (document.querySelector("#tap4")).getBoundingClientRect(), r = 16 / 9, w = Math.min(b.width, b.height * r), h = w / r; return { x: b.left + (b.width - w) / 2, y: b.top + (b.height - h) / 2, w, h }; });
+  const covered = await page.evaluate(({ x, y, w, h }) => Boolean(document.elementFromPoint(x + w * 0.62, y + h * 0.9)?.closest(".panel")), f);
+  if (covered) return;
+  for (const [x, y] of [[0.58, 0.9], [0.9, 0.9], [0.8, 0.66], [0.62, 0.66]]) await page.mouse.click(f.x + f.w * x, f.y + f.h * y);
+  await expect(page.locator("#ysay")).toContainText("in your yard");
 });
 test("an enquiry carries the whole pool to the board", async ({ page }) => {
-  await full(page);
-  await page.locator('[data-shape="spa"]').click();
-  await page.locator("#night").scrollIntoViewIfNeeded();
-  await page.locator("#ask button").click();
+  await quick(page, "./?probe&shape=spa");
+  await walk(page, "night");
+  await page.locator("#ask .go").click();
   await expect(page.locator("#en")).toContainText("name");
   await expect(page.locator("#n")).toBeFocused();
   await page.locator("#n").fill("Test Person");
   await page.locator("#p").fill("512 555 0101");
-  await page.locator("#ask button").click();
+  await page.locator('[value="Evening"]').check({ force: true });
+  await page.locator("#ask .go").click();
   await expect(page.locator("#sent")).toContainText("nobody will call");
   await page.locator("#sent a").click();
   const job = page.locator(".job", { hasText: "Test Person" });
   await expect(job).toContainText("The Long One with a spa");
+  await expect(job).toContainText("Best time: evening");
   await job.locator("select").selectOption("called");
   await page.reload();
   await expect(page.locator(".job", { hasText: "Test Person" }).locator("select")).toHaveValue("called");
@@ -106,20 +168,25 @@ test("the calendar gives every stage a date", async ({ page }) => {
 });
 test("the page still works as pictures when the browser cannot draw water", async ({ page }) => {
   await page.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = /** @type {any} */ (function (/** @type {string} */ k, /** @type {any[]} */ ...a) { return k === "webgl2" ? null : /** @type {any} */ (g).call(this, k, ...a); }); });
+  const bad = watch(page);
   await page.goto("./");
   await page.locator("#tap").click();
-  await expect(page.locator("#dock")).toBeVisible({ timeout: 9000 });
+  await page.locator("#begin").click();
   await page.locator('[data-shape="spa"]').click();
-  await expect(page.locator("#mine")).toContainText("with a spa");
-  await expect(page.locator("#hl")).toBeVisible();
+  await expect(page.locator("#pname")).toContainText("with a spa");
+  await expect(page.locator("#still")).toHaveAttribute("src", /still\/stone-d/);
+  expect(bad).toEqual([]);
 });
-test("the menu on a phone opens, closes and gives focus back", async ({ page, isMobile }) => {
-  test.skip(!isMobile);
-  await page.goto("./");
+test("the menu opens, closes and gives focus back, and the call sheet opens", async ({ page }) => {
+  await page.goto("./calendar/");
   const b = page.locator(".open-menu");
   await b.click();
   await expect(page.locator("#menu a").first()).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator("#menu a").first()).toBeHidden();
   await expect(b).toBeFocused();
+  await page.locator("#ring").click();
+  await expect(page.locator("#call")).toContainText("(512) 555-0100");
+  await page.locator("#call [data-close]").click();
+  await expect(page.locator("#call")).toBeHidden();
 });

@@ -3,90 +3,112 @@
   <head>
 <!-- part head -->
     <title>Tarn Pools: custom pools in the Texas Hill Country</title>
-    <meta name="description" content="Design your pool, watch it fill, and see what each part costs before you call. A concept site." />
+    <meta name="description" content="Design your pool in one backyard, see it in your own, and know what each part costs before you call. A concept site." />
+    <link rel="preload" as="font" type="font/woff2" href="/src/fonts/marcellus.woff2" crossorigin />
     <link rel="stylesheet" href="/src/styles/base.css" />
     <link rel="stylesheet" href="/src/styles/home.css" />
     <script type="module" src="/src/home.js"></script>
   </head>
-  <body class="home">
+  <body class="home" data-stop="arrive">
 <!-- part top -->
     <main id="main">
-      <section class="yard" id="yard" data-depth="0" aria-labelledby="h1">
-        <picture class="still"><source media="(max-aspect-ratio: 4/5)" srcset="%up%yard/long-cream-day-p.webp" /><img src="%up%yard/long-cream-day-d.webp" width="1920" height="1080" alt="An empty stone pool in front of a limestone house with oak trees" fetchpriority="high" /></picture>
-        <div class="glass" id="hero"></div>
-        <div class="over">
-          <h1 id="h1">Custom pools, built in the Texas Hill Country</h1>
-          <div class="fill" id="fill">
-            <p>Concrete pools, priced part by part before you call.</p>
-            <button type="button" class="go" id="tap">Fill it with water</button>
-          </div>
-          <div class="dock" id="dock" hidden>
-            <h2 id="hs">Choose a shape</h2>
-            <div class="tiles three" role="group" aria-labelledby="hs">
+      <div class="scene" id="scene">
+        <picture class="still"><source media="(max-aspect-ratio: 4/5)" srcset="%up%yard/arrive-long-cream-p.webp" /><img id="still" src="%up%yard/arrive-long-cream-d.webp" width="1920" height="1080" alt="A long stone pool in front of a low glass and limestone house with oak trees" fetchpriority="high" /></picture>
+        <div class="glass" id="glass"></div>
+        <div class="tap4" id="tap4" hidden><img id="photo" alt="Your backyard" /></div>
+        <p class="soft" id="soft" hidden></p>
+      </div>
+
+      <div class="panels" id="panels">
+        <section class="panel open-air" data-panel="arrive" aria-labelledby="h1">
+          <h1 id="h1">Custom pools in the Texas Hill Country</h1>
+          <p>Design yours here, see it in your own backyard, and know what each part costs before you call.</p>
+          <button type="button" class="go" id="tap">Fill the pool</button>
+          <button type="button" class="go" data-go="stone" id="begin" hidden>Start with the shape</button>
+        </section>
+
+        <section class="panel" data-panel="stone" aria-labelledby="hs" hidden>
+          <h2 id="hs">Choose a shape</h2>
+          <div class="picks three" role="group" aria-labelledby="hs">
 <!-- list shapes -->
-            </div>
-            <p class="say" id="say" aria-live="polite"></p>
           </div>
-        </div>
-        <p class="hint" id="hint" hidden>Tap the water, or scroll down into it</p>
-      </section>
-
-      <section class="under" id="under" aria-label="Under the water">
-        <div class="tank"><div class="glass" id="cut"></div><picture class="still2"><img src="%up%yard/cut-day.webp" width="2160" height="3276" alt="" loading="lazy" /></picture></div>
-        <div class="deep line" data-depth="0"><h2 class="sr" id="hl">What you pay for is under the water</h2></div>
-        <div class="deep" id="d3" data-depth="3">
-          <div class="slab">
-            <h2 id="hf">The finish decides the color of the water</h2>
-            <p>Water has almost no color of its own. What you see is the wall behind it.</p>
-            <div class="tiles two" role="group" aria-labelledby="hf">
-<!-- list finishes -->
-            </div>
-          </div>
-        </div>
-        <div class="deep" id="d5" data-depth="5">
-          <div class="slab bill">
-            <h2>What this pool costs</h2>
-            <ol id="parts"></ol>
-            <p class="sum"><span>All of it</span><b id="sum"></b></p>
-            <fieldset><legend>Add or take away</legend>
-<!-- list extras -->
-            </fieldset>
-            <p class="say" id="xsay" aria-live="polite"></p>
-            <p class="note">A sample price range. The real one comes after a test dig, because rock changes the digging.</p>
-          </div>
-        </div>
-        <div class="deep floor" id="d8" data-depth="8">
-          <div class="pin">
-            <h2>Five layers nobody shows you</h2>
-            <div class="tell" id="tell" aria-live="polite"><h3></h3><p class="spec"></p><p class="why"></p></div>
-            <div class="layers" role="group" aria-label="Layers">
-<!-- list layers -->
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="night" id="night" data-depth="0" aria-labelledby="hn">
-        <picture class="still"><source media="(max-aspect-ratio: 4/5)" srcset="%up%yard/long-cream-dusk-p.webp" /><img src="%up%yard/long-cream-dusk-d.webp" width="1920" height="1080" alt="The same pool in the evening, lit from inside" loading="lazy" /></picture>
-        <div class="glass" id="evening"></div>
-        <div class="over">
-          <h2 id="hn">Your pool, on its first warm evening</h2>
-          <p class="mine" id="mine"></p>
-          <div class="tiles stone" role="group" aria-label="Terrace stone">
+          <p class="say" id="say" aria-live="polite"></p>
+          <h3 id="ht">Stone around it</h3>
+          <div class="picks two" role="group" aria-labelledby="ht">
 <!-- list stones -->
           </div>
+        </section>
+
+        <section class="panel" data-panel="water" aria-labelledby="hf" hidden>
+          <div class="a">
+            <h2 id="hf">Choose the color of the water</h2>
+            <p class="more">Water has almost no color of its own. What you see is the wall behind it.</p>
+            <div class="picks four" role="group" aria-labelledby="hf">
+<!-- list finishes -->
+            </div>
+            <button type="button" class="quiet" id="dig">Look under the floor</button>
+          </div>
+          <div class="b" id="tell" hidden>
+            <h2 id="hl">Five layers under the water</h2>
+            <div class="picks five" role="group" aria-labelledby="hl">
+<!-- list layers -->
+            </div>
+            <div aria-live="polite" id="layer"><h3></h3><p class="spec"></p><p class="why"></p></div>
+            <button type="button" class="quiet" id="undig">Close the floor</button>
+          </div>
+        </section>
+
+        <section class="panel" data-panel="yours" aria-labelledby="hx" hidden>
+          <h2 id="hx">Make it yours</h2>
+          <div class="adds">
+<!-- list extras -->
+          </div>
+          <p class="say" id="xsay" aria-live="polite"></p>
+          <button type="button" class="quiet" id="swap" hidden>Show the pool I had before</button>
+        </section>
+
+        <section class="panel" data-panel="yard" aria-labelledby="hy" hidden>
+          <h2 id="hy">See it in your own backyard</h2>
+          <p id="ysay" aria-live="polite">Take a photo standing up, from one end of where the pool would go. Flat, open ground works best.</p>
+          <div class="row" id="pickphoto"><label class="go"><input type="file" id="file" accept="image/*" class="sr" /><span>Choose a photo</span></label><button type="button" class="quiet" id="sample">Use a sample yard</button></div>
+          <div class="row" id="withphoto" hidden><button type="button" class="quiet" id="turn">Turn the pool</button><button type="button" class="quiet" id="again">Tap the corners again</button><button type="button" class="quiet" id="keep">Save this picture</button><button type="button" class="quiet" id="other">Other photo</button></div>
+          <p class="fine">Your photo stays on this device.</p>
+        </section>
+
+        <section class="panel" data-panel="night" aria-labelledby="hn" hidden>
+          <h2 id="hn">Your pool, on its first warm evening</h2>
+          <p class="mine" id="mine"></p>
           <form id="ask" novalidate>
             <div class="fld"><label for="n">Your name</label><input id="n" name="name" autocomplete="name" required /><p class="err" id="en"></p></div>
             <div class="fld"><label for="p">Phone</label><input id="p" name="phone" type="tel" inputmode="tel" autocomplete="tel" required /><p class="err" id="ep"></p></div>
-            <div class="fld"><label for="y">Your yard</label><select id="y" name="yard"><option>Open and flat</option><option>On a slope</option><option>Large, with trees</option><option>Not sure</option></select></div>
+            <fieldset><legend>Best time to call</legend><label><input type="radio" name="when" value="Morning" checked /><span>Morning</span></label><label><input type="radio" name="when" value="Afternoon" /><span>Afternoon</span></label><label><input type="radio" name="when" value="Evening" /><span>Evening</span></label></fieldset>
             <button type="submit" class="go">Send us this pool</button>
           </form>
-          <p class="note">We call once, within a day, with this pool in front of us. In this concept nothing is sent.</p>
-          <div class="sent" id="sent" hidden tabindex="-1"><h3>We have your pool</h3><p></p><a class="go" href="%up%office/">See what the builder sees</a></div>
-        </div>
-      </section>
+          <div class="sent" id="sent" hidden tabindex="-1"><h3>We have your pool</h3><p></p><a class="go" href="%up%office/">See what the builder gets</a></div>
+          <button type="button" class="quiet" id="share">Copy a link to this pool</button>
+        </section>
+      </div>
+
+      <aside class="bill" id="bill" aria-labelledby="hb" hidden>
+        <h2 id="hb">What this pool costs</h2>
+        <ol id="parts"></ol>
+        <p class="sum"><span>All of it</span><b id="sum"></b></p>
+        <p class="fine" id="month"></p>
+        <p class="fine">Sample prices. The real one comes after a test dig, because rock changes the digging.</p>
+        <button type="button" class="quiet" id="shutbill">Close</button>
+      </aside>
+
+      <div class="dock">
+        <button type="button" class="price" id="price" aria-expanded="false" aria-controls="bill"><span id="pname"></span><b id="pcost"></b></button>
+        <nav aria-label="Places in the yard">
+          <button type="button" class="step" id="prev" aria-label="Back one place"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4-8 8 8 8" /></svg></button>
+          <ol id="stops">
+<!-- list stops -->
+          </ol>
+          <button type="button" class="step" id="next" aria-label="Next place"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8" /></svg></button>
+        </nav>
+        <p class="label"><b>This is a concept.</b> Not a real company. Prices are samples.</p>
+      </div>
     </main>
-    <nav class="gauge" id="gauge" aria-label="Depth"><i aria-hidden="true"></i><a href="#yard">0</a><a href="#d3">3 <small>ft</small></a><a href="#d5">5 <small>ft</small></a><a href="#d8">8 <small>ft</small></a><a href="#night">Out</a></nav>
-<!-- part end -->
   </body>
 </html>

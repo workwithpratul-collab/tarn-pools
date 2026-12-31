@@ -1,4 +1,4 @@
-import { day, toLink } from "./domain/pool.js";
+import { EXTRAS, day, toLink } from "./domain/pool.js";
 import { STATES, line, open, order, samples, waited, worth } from "./domain/leads.js";
 import { money } from "./domain/pool.js";
 import { $, $$, el, get, put } from "./ui/dom.js";
@@ -38,6 +38,7 @@ if (jobs) {
   /** @returns {import("./domain/leads.js").Lead[]} */
   const mine = () => JSON.parse(get("tarn.leads") ?? "[]");
   const marks = () => JSON.parse(get("tarn.marks") ?? "{}");
+  /** @type {Record<string,string>} */ const PICS = { s0: "oak", s1: "hill", s2: "kids", s3: "dawn" };
   const draw = () => {
     const now = Date.now(), m = marks(), list = order([...mine(), ...samples(now)].map((l) => ({ ...l, state: m[l.id] ?? l.state })));
     const fresh = list.filter((l) => l.state === "new").length;
@@ -51,12 +52,13 @@ if (jobs) {
           /** @type {HTMLElement|null} */ (jobs.querySelector(`[data-id="${l.id}"] select`))?.focus();
         });
         const top = i === 0 && l.state === "new";
+        const extra = l.pool.extras.map((e) => EXTRAS[e].name.toLowerCase()).join(", ");
         return el(
           "article",
           { class: `job${top ? " first" : ""}`, "data-id": l.id },
-          el("img", { class: "pic", alt: "", width: 480, height: 300, loading: "lazy", src: `../yard/${l.pool.shape}-${l.pool.stone}-day-d.webp` }),
-          el("div", {}, el("h2", {}, l.name), el("small", {}, l.phone)),
-          el("div", {}, line(l), el("small", {}, `${l.yard}${l.town ? `, ${l.town}` : ""}`)),
+          el("img", { class: "pic", alt: "", width: 480, height: 300, src: l.pic || `../done/${PICS[l.id] ?? "dawn"}.webp` }),
+          el("div", {}, el("h2", {}, l.name), top ? el("a", { class: "go tel", href: `tel:${l.phone.replace(/[^\d+]/g, "")}` }, `Call ${l.phone}`) : el("small", {}, l.phone), l.when ? el("small", {}, `Best time: ${l.when.toLowerCase()}`) : ""),
+          el("div", {}, line(l), el("small", {}, `${extra ? `With ${extra}. ` : ""}${l.yard}${l.town ? `, ${l.town}` : ""}`)),
           el("div", {}, el("b", {}, worth(l)), el("span", { class: l.state === "new" ? "late" : "" }, el("br"), l.state === "new" ? `Waiting ${waited(now - l.at)}` : STATES[l.state])),
           el("div", {}, pick, el("a", { href: `../?${toLink(l.pool)}` }, "Open this pool")),
         );

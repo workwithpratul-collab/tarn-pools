@@ -1,216 +1,379 @@
-import { EXTRAS, FINISHES, LAYERS, SHAPES, STONES, allowed, day, fromLink, money, parts, swimBy, total } from "./domain/pool.js";
+import { EXTRAS, FINISHES, LAYERS, SHAPES, STONES, STOPS, TERMS, allowed, day, fromLink, money, monthly, parts, swimBy, toLink, total } from "./domain/pool.js";
 import { check } from "./domain/leads.js";
-import { EMPTY, FULL, makePool } from "./water/pool.js";
-import { makeCut } from "./water/cut.js";
-import { calm } from "./water/gl.js";
+import { cameraFrom } from "./domain/photo.js";
+import { calm } from "./scene/gl.js";
+import { FULL, makeStage } from "./scene/stage.js";
 import { $, $$, el, get, put } from "./ui/dom.js";
 import { menu } from "./ui/menu.js";
 
 menu();
 const linked = new URLSearchParams(location.search).has("shape");
-const kept = get("tarn.pool");
-const pool = fromLink(linked ? location.search : (kept ?? ""));
-const tall = matchMedia("(max-aspect-ratio: 4/5)");
-const kind = tall.matches ? "p" : "d";
-const state = { ...pool, time: "day" };
+const pool = fromLink(linked ? location.search : (get("tarn.pool") ?? ""));
+const kind = matchMedia("(max-aspect-ratio: 4/5)").matches ? "p" : "d";
+const root = document.documentElement, scene = /** @type {HTMLElement} */ ($("#scene")), glass = $("#glass");
 const say = (/** @type {string} */ id, /** @type {string} */ t) => { const e = $(id); if (e) e.textContent = t; };
+const show = (/** @type {string} */ id, /** @type {boolean} */ on) => { const e = $(id); if (e) e.hidden = !on; };
+/** @type {typeof pool|null} */ let before = null;
 
-/* ---------- the numbers */
-let shown = 0;
-/** @param {HTMLElement} e @param {number} to */
-function count(e, to) {
-  const from = shown || to, t0 = performance.now();
+/* ---------- the words and the numbers */
+let shown = 0, turning = 0;
+/** @param {number} to @param {number} span */
+function count(to, span) {
+  const from = shown || to, t0 = performance.now(), me = ++turning, out = $("#pcost");
   shown = to;
-  const span = total(pool).high - total(pool).low;
   const step = () => {
-    const k = calm() ? 1 : Math.min(1, (performance.now() - t0) / 500), v = from + (to - from) * k;
-    e.textContent = `${money(Math.round(v / 1000) * 1000)} to ${money(Math.round(v / 1000) * 1000 + span)}`;
-    if (k < 1 && to === shown) requestAnimationFrame(step);
+    if (me !== turning || !out) return;
+    const k = calm() ? 1 : Math.min(1, (performance.now() - t0) / 650), v = Math.round((from + (to - from) * k) / 1000) * 1000;
+    const short = innerWidth < 700, say_ = (/** @type {number} */ n) => (short ? `$${n / 1000}k` : money(n));
+    out.textContent = `${say_(v)} to ${say_(v + span)}`;
+    if (k < 1) requestAnimationFrame(step);
   };
   step();
 }
-function tell(/** @type {string} */ changed = "") {
-  const t = total(pool), list = $("#parts"), sum = $("#sum");
+function tell(changed = "") {
+  const t = total(pool), list = $("#parts"), s = SHAPES[pool.shape], keep = toLink(pool);
   if (list) {
-    const top = Math.max(...parts(pool).map((p) => p.high));
-    const old = new Map($$("li", list).map((li) => [li.dataset.id, li]));
-    list.replaceChildren(
-      ...parts(pool).map((p) => {
-        const li = el("li", { "data-id": p.id }, el("span", {}, p.name), el("b", {}, `${money(p.low)} to ${money(p.high)}`));
-        li.style.setProperty("--w", `${(p.high / top) * 100}%`);
-        if (changed && (!old.has(p.id) || old.get(p.id)?.textContent !== li.textContent)) li.classList.add("new");
-        return li;
-      }),
-    );
+    const old = new Map($$("li", list).map((li) => [li.dataset.id, li.textContent]));
+    list.replaceChildren(...parts(pool).map((p) => {
+      const li = el("li", { "data-id": p.id }, el("span", {}, p.name), el("b", {}, `${money(p.low)} to ${money(p.high)}`));
+      if (changed && old.get(p.id) !== li.textContent) li.classList.add("new");
+      return li;
+    }));
   }
-  if (sum) count(sum, t.low);
-  for (const b of $$("[data-shape]")) b.setAttribute("aria-pressed", String(b.dataset.shape === pool.shape));
-  for (const b of $$("[data-finish]")) b.setAttribute("aria-pressed", String(b.dataset.finish === pool.finish));
-  for (const b of $$("[data-stone]")) b.setAttribute("aria-pressed", String(b.dataset.stone === pool.stone));
+  count(t.low, t.high - t.low);
+  say("#sum", `${money(t.low)} to ${money(t.high)}`);
+  say("#pname", s.name);
+  say("#month", `About ${money(monthly(t))} a month on sample terms: ${TERMS.down * 100}% down, ${TERMS.years} years at ${TERMS.rate * 100}%.`);
+  if (changed) {
+    const p = $("#price");
+    p?.classList.remove("up");
+    void p?.offsetWidth;
+    p?.classList.add("up");
+  }
+  for (const what of /** @type {const} */ (["shape", "finish", "stone"])) for (const b of $$(`[data-${what}]`)) b.setAttribute("aria-pressed", String(b.dataset[what] === pool[what]));
   for (const i of /** @type {HTMLInputElement[]} */ ($$("[name=extra]"))) {
     const e = EXTRAS[/** @type {keyof typeof EXTRAS} */ (i.value)];
     i.disabled = Boolean(/** @type {{not?:string[]}} */ (e).not?.includes(pool.shape));
     i.checked = pool.extras.includes(/** @type {any} */ (i.value)) && !i.disabled;
   }
-  const s = SHAPES[pool.shape];
-  say("#say", `${s.size}, ${s.deep} deep. ${s.note}`);
+  $("#say")?.replaceChildren(`${s.size}, ${s.deep} deep. `, el("span", { class: "long" }, s.note));
   say("#xsay", pool.shape === "free" ? EXTRAS.cover.why : "");
-  const extras = allowed(pool).map((e) => EXTRAS[e].name.toLowerCase());
-  say("#mine", `${s.name}, ${FINISHES[pool.finish].name.toLowerCase()}, ${STONES[pool.stone].name.toLowerCase()}${extras.length ? `, ${extras.join(", ")}` : ""}. ${money(t.low)} to ${money(t.high)}. Say yes this week and you could swim by ${day(swimBy(pool, new Date()))}.`);
-  put("tarn.pool", new URLSearchParams({ shape: pool.shape, stone: pool.stone, finish: pool.finish, extras: pool.extras.join(",") }).toString());
+  const more = allowed(pool).map((e) => EXTRAS[e].name.toLowerCase());
+  $("#mine")?.replaceChildren(el("span", { class: "long" }, `${s.name} in ${FINISHES[pool.finish].name.toLowerCase()} with ${STONES[pool.stone].name.toLowerCase()}${more.length ? `, ${more.join(", ")}` : ""}. `), `Say yes this week and you could swim by ${day(swimBy(pool, new Date()))}.`);
+  say("#ringwhat", "this pool");
+  say("#callwhat", "this pool");
+  say("#autotext", `Sorry we missed you, we are on a dig. We have your pool here: ${s.name}, ${money(t.low)} to ${money(t.high)}. We will call you back today.`);
+  put("tarn.pool", keep);
 }
 
-/* ---------- the two pictures that move */
+/* ---------- the yard */
 const canvas = el("canvas", { "aria-hidden": "true" });
-$("#hero")?.append(canvas);
-const water = makePool(canvas, { base: "./yard/", kind, state });
-const cutCanvas = el("canvas", { "aria-hidden": "true" });
-$("#cut")?.append(cutCanvas);
-const cut = makeCut(cutCanvas, { src: "./yard/cut-day.webp", finish: pool.finish });
-if (!water || !cut) document.documentElement.classList.add("flat");
-
-/** @param {"shape"|"finish"|"stone"} what @param {string} value */
-function choose(what, value) {
-  /** @type {any} */ (pool)[what] = value;
-  if (what === "finish") cut?.paint(pool.finish);
-  tell(what);
-  return water?.set(what, value);
+glass?.append(canvas);
+const hash = location.hash.slice(1), first = STOPS.some((s) => s.id === hash) && hash !== "yard" ? hash : "arrive";
+const stage = makeStage(canvas, { base: "./yard/", kind, pool, stop: first });
+let at = first, ready = false, full = false, walking = false;
+/** @type {string|null} */ let photo = null;
+const flat = () => { root.classList.add("flat"); paint(); };
+/** Without a graphics chip every place is a finished picture. */
+function paint() {
+  const im = /** @type {HTMLImageElement|null} */ ($("#still")), s = at === "yard" ? "yours" : at;
+  if (!im || !root.classList.contains("flat")) return;
+  $("source", im.parentElement ?? document)?.setAttribute("srcset", `./still/${s}-p.webp`);
+  im.src = `./still/${s}-d.webp`;
 }
-for (const what of /** @type {const} */ (["shape", "finish", "stone"]))
-  for (const b of $$(`[data-${what}]`)) b.addEventListener("click", () => choose(what, b.dataset[what] ?? ""));
+async function fill(ms = 3200) {
+  if (full) return;
+  full = true;
+  show("#tap", false);
+  show("#begin", true);
+  if (document.activeElement === document.body || document.activeElement === $("#tap")) $("#begin")?.focus({ preventScroll: true });
+  stage?.extras(allowed(pool), "all");
+  await stage?.fill(ms);
+}
+/** @param {string} to @param {boolean} [quiet] */
+async function go(to, quiet = false) {
+  if (to === at || walking) return;
+  walking = true;
+  const was = at;
+  at = to;
+  document.body.dataset.stop = to;
+  document.body.classList.add("walking");
+  full = true;
+  show("#tap", false);
+  show("#begin", true);
+  for (const p of $$("[data-panel]")) p.hidden = p.dataset.panel !== to;
+  for (const b of $$("#stops [data-go]")) b.dataset.go === to ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current");
+  const i = STOPS.findIndex((s) => s.id === to);
+  root.style.setProperty("--walk", String(i));
+  /** @type {HTMLButtonElement} */ ($("#prev")).disabled = i === 0;
+  /** @type {HTMLButtonElement} */ ($("#next")).disabled = i === STOPS.length - 1;
+  show("#bill", false);
+  $("#price")?.setAttribute("aria-expanded", "false");
+  if (was === "water") closeFloor();
+  if (!quiet) history.replaceState(null, "", `${location.pathname}${location.search}#${to}`);
+  paint();
+  soft("");
+  yardView(to === "yard");
+  if (stage && ready) {
+    stage.extras(allowed(pool), was === "arrive" ? "all" : "");
+    await Promise.race([stage.go(to === "yard" ? "yours" : to).catch(() => undefined), new Promise((r) => setTimeout(r, 6000))]);
+  }
+  walking = false;
+  document.body.classList.remove("walking");
+  if (to === "stone") soft("Tap the water");
+  if (to === "water" && !swiped) soft(matchMedia("(pointer: coarse)").matches ? "Swipe to walk on" : "Scroll once or press an arrow key to walk on");
+}
+let fading = 0;
+/** A hint that leaves by itself. @param {string} t */
+function soft(t) {
+  const e = $("#soft");
+  if (!e) return;
+  clearTimeout(fading);
+  e.hidden = !t;
+  e.textContent = t;
+  if (t) fading = window.setTimeout(() => (e.hidden = true), 4200);
+}
+for (const b of $$("[data-go]")) b.addEventListener("click", () => go(b.dataset.go ?? "arrive"));
+const walk = (/** @type {number} */ d) => { const s = STOPS[STOPS.findIndex((x) => x.id === at) + d]; if (s) go(s.id); };
+$("#prev")?.addEventListener("click", () => walk(-1));
+$("#next")?.addEventListener("click", () => walk(1));
+$("#tap")?.addEventListener("click", () => fill());
+
+/* one swipe, one turn of the wheel or one arrow key is one walk: the camera never follows the finger */
+let push = 0, rest = 0, swiped = false;
+$("#main")?.addEventListener("wheel", (/** @type {WheelEvent} */ e) => {
+  const over = e.target instanceof Element ? e.target.closest(".panels, .bill") : null;
+  if ((at === "yard" && photo) || (over && over.scrollHeight > over.clientHeight + 2)) return;
+  e.preventDefault();
+  const now = performance.now();
+  if (now - rest < 160) { rest = now; return; }
+  push += e.deltaY + e.deltaX;
+  if (Math.abs(push) < 40) return;
+  rest = now;
+  if (at === "arrive" && !full && push > 0) fill();
+  else { swiped = true; walk(push > 0 ? 1 : -1); }
+  push = 0;
+}, { passive: false });
+addEventListener("keydown", (e) => {
+  if (!(e.target instanceof Element) || e.target.closest("input, select, dialog, .dot, .menu")) return;
+  if (e.key === "ArrowRight") walk(1);
+  if (e.key === "ArrowLeft") walk(-1);
+});
+let down = { x: 0, y: 0, t: 0 }, lastRing = 0;
+canvas.addEventListener("pointerdown", (/** @type {PointerEvent} */ e) => (down = { x: e.clientX, y: e.clientY, t: e.timeStamp }));
+canvas.addEventListener("pointerup", (/** @type {PointerEvent} */ e) => {
+  const dx = e.clientX - down.x, dy = e.clientY - down.y;
+  if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4 && e.timeStamp - down.t < 900) {
+    swiped = true;
+    return walk(dx < 0 ? 1 : -1);
+  }
+  if (Math.hypot(dx, dy) > 14) return;
+  if (!full) return void fill();
+  if (stage && stage.L.h < FULL - 0.02) return void stage.fill(300);
+  stage?.touch(e.clientX, e.clientY);
+});
+addEventListener("pointermove", (e) => {
+  if (e.pointerType !== "mouse" || !stage) return;
+  stage.lean((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
+  if (e.target === canvas && full && e.timeStamp - lastRing > 190) {
+    lastRing = e.timeStamp;
+    stage.touch(e.clientX, e.clientY, 0.28);
+  }
+});
+/** @type {[number,number]|null} */ let held = null;
+addEventListener("deviceorientation", (e) => {
+  if (e.gamma === null || e.beta === null || !stage) return;
+  held ??= [e.gamma, e.beta];
+  held = [held[0] + (e.gamma - held[0]) * 0.01, held[1] + (e.beta - held[1]) * 0.01];
+  stage.lean((e.gamma - held[0]) / 14, (held[1] - e.beta) / 14);
+});
+
+/* ---------- choosing */
+const copy = () => structuredClone({ shape: pool.shape, stone: pool.stone, finish: pool.finish, extras: [...pool.extras] });
+const remember = () => { before = copy(); show("#swap", true); say("#swap", "Show the pool I had before"); };
+/** @param {"shape"|"finish"|"stone"} what @param {string} value */
+async function choose(what, value) {
+  if (pool[what] === value) return;
+  remember();
+  /** @type {any} */ (pool)[what] = value;
+  tell(what);
+  await stage?.set(what, value);
+  if (what === "shape") stage?.extras(allowed(pool), "all");
+}
+for (const what of /** @type {const} */ (["shape", "finish", "stone"])) for (const b of $$(`[data-${what}]`)) b.addEventListener("click", () => choose(what, b.dataset[what] ?? ""));
 for (const i of /** @type {HTMLInputElement[]} */ ($$("[name=extra]")))
   i.addEventListener("change", () => {
+    remember();
     pool.extras = /** @type {any} */ (Object.keys(EXTRAS).filter((e) => (e === i.value ? i.checked : pool.extras.includes(/** @type {any} */ (e)))));
     tell("extras");
+    stage?.extras(allowed(pool), i.value);
+    if (i.value === "cover" && i.checked) soft("The cover closes, then opens again");
   });
-
-/* ---------- filling */
-const yard = $("#yard"), dock = $("#dock"), fillBox = $("#fill");
-let filled = false;
-/** @param {number} ms */
-async function fill(ms) {
-  if (filled) return;
-  filled = true;
-  yard?.classList.add("filling");
-  const run = water?.fill(ms);
-  await new Promise((r) => setTimeout(r, calm() ? 0 : ms * 0.72));
-  if (fillBox) fillBox.hidden = true;
-  if (dock) dock.hidden = false;
-  yard?.classList.add("full");
-  const hint = $("#hint");
-  if (hint) hint.hidden = false;
-  await run;
-  water?.warm();
-}
-$("#tap")?.addEventListener("click", async () => {
-  await fill(6200);
-  /** @type {HTMLElement|null} */ ($(`[data-shape="${pool.shape}"]`))?.focus({ preventScroll: true });
-});
-canvas.addEventListener("pointerdown", (/** @type {PointerEvent} */ e) => {
-  if (!filled) return void fill(6200);
-  water?.touch(e.clientX, e.clientY);
-});
-let lastMove = 0;
-canvas.addEventListener("pointermove", (/** @type {PointerEvent} */ e) => {
-  if (!filled || e.pointerType !== "mouse" || e.timeStamp - lastMove < 170) return;
-  lastMove = e.timeStamp;
-  water?.touch(e.clientX, e.clientY, 0.35);
+$("#swap")?.addEventListener("click", async () => {
+  if (!before) return;
+  const other = before, mine = copy();
+  before = mine;
+  Object.assign(pool, structuredClone(other));
+  tell("all");
+  say("#swap", "Back to the other one");
+  if (mine.finish !== pool.finish) stage?.set("finish", pool.finish);
+  if (mine.shape !== pool.shape || mine.stone !== pool.stone) await stage?.set("shape", pool.shape);
+  stage?.extras(allowed(pool), "all");
 });
 
-/* ---------- going down */
-const under = /** @type {HTMLElement} */ ($("#under")), blocks = $$(".deep", under), floor = /** @type {HTMLElement} */ ($("#d8"));
-const buttons = $$("[data-layer]"), box = $("#tell");
-let layer = -1;
-/** Where the camera looks for each part, in metres on the cut. */
-function stops() {
-  const w = innerWidth, h = innerHeight, a = w / h;
-  if (a < 0.8) return [{ z: -0.2 + Math.min(0, 2.15 - (2.2 / a / 2 - 0.2)), w: 2.2 }, { z: -1.05, w: 1.95 }, { z: -1.75, w: 1.8 }, { z: -2.75 - (3.95 / a) * 0.25, w: 3.95 }];
-  const wide = Math.min(5.55, 3.25 * a);
-  return [{ z: 0.2, w: Math.min(5.4, 3.3 * a) }, { z: -1.4, w: Math.min(4.3, 2.5 * a) }, { z: -1.5, w: Math.min(3.9, 2.2 * a) }, { z: -4.55, w: wide }];
+/* ---------- under the floor */
+function layer(/** @type {number} */ i) {
+  const l = LAYERS[i], [a, b, c] = /** @type {HTMLElement[]} */ ([...(/** @type {HTMLElement} */ ($("#layer"))).children]);
+  a.textContent = l.name;
+  b.textContent = l.spec;
+  c.textContent = l.why;
+  $$("[data-layer]").forEach((x, k) => x.setAttribute("aria-pressed", String(k === i)));
+  stage?.floor(i);
 }
-/** @param {number} i */
-function light(i) {
-  if (i === layer) return;
-  layer = i;
-  const l = LAYERS[i];
-  if (box) {
-    const [a, b, c] = /** @type {HTMLElement[]} */ ([...box.children]);
-    a.textContent = l.name;
-    b.textContent = l.spec;
-    c.textContent = l.why;
-    box.classList.remove("in");
-    void box.offsetWidth;
-    box.classList.add("in");
+function closeFloor() {
+  const open = !$("#tell")?.hidden;
+  show("#tell", false);
+  show('[data-panel="water"] .a', true);
+  return open;
+}
+$("#dig")?.addEventListener("click", () => {
+  show('[data-panel="water"] .a', false);
+  show("#tell", true);
+  layer(0);
+  $("[data-layer]")?.focus({ preventScroll: true });
+});
+$("#undig")?.addEventListener("click", () => {
+  closeFloor();
+  stage?.floor(-1);
+  $("#dig")?.focus({ preventScroll: true });
+});
+$$("[data-layer]").forEach((b, i) => b.addEventListener("click", () => layer(i)));
+
+/* ---------- their own backyard */
+const box = /** @type {HTMLElement} */ ($("#tap4")), im = /** @type {HTMLImageElement} */ ($("#photo"));
+/** @type {{x:number,y:number}[]} */ let taps = [];
+let turn = 0;
+const NEXT = ["Tap the four corners of where the pool should go, in any order.", "Three more corners.", "Two more corners.", "One more corner."];
+/** Where the photo really lies inside its box. */
+function frame() {
+  const b = box.getBoundingClientRect(), r = im.naturalWidth / im.naturalHeight, w = Math.min(b.width, b.height * r), h = w / r;
+  return { left: b.left + (b.width - w) / 2, top: b.top + (b.height - h) / 2, w, h, box: b };
+}
+function yardView(/** @type {boolean} */ on) {
+  box.hidden = !(on && photo);
+  scene.classList.toggle("photo", Boolean(on && photo));
+  scene.classList.toggle("placed", on && taps.length === 4);
+  if (!on) return void stage?.leave();
+  if (photo && taps.length === 4) settle();
+}
+function dots() {
+  const f = frame();
+  $$(".dot", box).forEach((d) => d.remove());
+  taps.forEach((t, i) => {
+    const d = el("button", { type: "button", class: "dot", "aria-label": `Corner ${i + 1}. Arrow keys move it.` });
+    const put_ = () => { d.style.left = `${f.left - f.box.left + t.x * f.w}px`; d.style.top = `${f.top - f.box.top + t.y * f.h}px`; };
+    put_();
+    d.addEventListener("keydown", (/** @type {KeyboardEvent} */ e) => {
+      const s = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (!s) return;
+      e.preventDefault();
+      t.x += (s[0] * 4) / f.w;
+      t.y += (s[1] * 4) / f.h;
+      put_();
+      settle();
+    });
+    d.addEventListener("pointerdown", (/** @type {PointerEvent} */ e) => {
+      e.stopPropagation();
+      d.setPointerCapture(e.pointerId);
+      d.onpointermove = (/** @type {PointerEvent} */ m) => { t.x = Math.max(0, Math.min(1, (m.clientX - f.left) / f.w)); t.y = Math.max(0, Math.min(1, (m.clientY - f.top) / f.h)); put_(); settle(); };
+      d.onpointerup = () => (d.onpointermove = null);
+    });
+    box.append(d);
+  });
+}
+/** Puts the pool on the ground between the four corners. */
+function settle() {
+  if (taps.length !== 4 || !stage) return;
+  const v = cameraFrom(taps, im.naturalWidth / im.naturalHeight, turn);
+  if (!v) {
+    say("#ysay", "Those four corners do not lie flat on the ground from where you stood. Move one, or tap them again.");
+    return;
   }
-  buttons.forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
+  stage.place(im, im.naturalWidth / im.naturalHeight, v);
+  scene.classList.add("placed");
+  say("#ysay", "This is your pool, in your yard. Move a corner to fit it better.");
 }
-const smooth = (/** @type {number} */ x) => x * x * (3 - 2 * x);
-let raf = 0;
-function look() {
-  raf = 0;
-  if (!cut) return;
-  const S = stops(), H = innerHeight, mids = blocks.map((b, i) => { const r = b.getBoundingClientRect(); return i === 3 ? r.top : r.top + r.height / 2 - H / 2; });
-  let k = 0;
-  while (k < 3 && mids[k + 1] < 0) k++;
-  const t = k === 3 ? 0 : Math.max(0, Math.min(1, -mids[k] / Math.max(1, mids[k + 1] - mids[k]))), a = S[k], b = S[Math.min(3, k + 1)], e = smooth(t), v = cut.view;
-  const goal = { z: a.z + (b.z - a.z) * e, w: a.w * (b.w / a.w) ** e };
-  v.z = goal.z;
-  v.w = goal.w;
-  v.words = k === 0 ? 1 - Math.max(0, Math.min(1, (t - 0.45) / 0.3)) : 0;
-  const r = floor.getBoundingClientRect(), p = Math.max(0, Math.min(0.999, -r.top / Math.max(1, r.height - H)));
-  const i = Math.floor(p * LAYERS.length);
-  light(i);
-  const here = r.top < H * 0.45;
-  floor.classList.toggle("here", here);
-  document.body.classList.toggle("bottom", here && r.bottom > H * 0.6);
-  const L = LAYERS[i];
-  v.bandOn += ((here ? 1 : 0) - v.bandOn) * (calm() ? 1 : 0.14);
-  v.band[0] += (L.band[0] - v.band[0]) * (calm() || !here ? 1 : 0.16);
-  v.band[1] += (L.band[1] - v.band[1]) * (calm() || !here ? 1 : 0.16);
-  // labels stand beside their layer
-  const ppm = innerWidth / v.w;
-  buttons.forEach((b, n) => { b.style.top = `${H / 2 - (LAYERS[n].z - v.z) * ppm}px`; b.style.left = `${innerWidth / H < 0.8 ? innerWidth / 2 - 1.88 * ppm : Math.min(innerWidth / 2 + 1.98 * ppm, innerWidth - 200)}px`; });
-  cut.wake();
-  const u = under.getBoundingClientRect();
-  if (u.top < H && u.bottom > 0 && (Math.abs(v.bandOn - (here ? 1 : 0)) > 0.01 || Math.abs(v.band[0] - L.band[0]) > 0.005)) raf = requestAnimationFrame(look);
+function begin() {
+  taps = [];
+  turn = 0;
+  $$(".dot", box).forEach((d) => d.remove());
+  stage?.leave();
+  scene.classList.remove("placed");
+  say("#ysay", NEXT[0]);
+  show("#pickphoto", false);
+  show("#withphoto", true);
+  yardView(true);
 }
-buttons.forEach((b, i) =>
-  b.addEventListener("click", () => {
-    const r = floor.getBoundingClientRect();
-    scrollTo({ top: scrollY + r.top + ((i + 0.5) / LAYERS.length) * (r.height - innerHeight), behavior: calm() ? "instant" : "smooth" });
-  }),
-);
-cutCanvas.addEventListener("pointerdown", (/** @type {PointerEvent} */ e) => cut?.touch((e.clientX / innerWidth - 0.5) * cut.view.w));
+box.addEventListener("pointerup", (e) => {
+  if (taps.length >= 4 || (e.target instanceof Element && e.target.closest(".dot"))) return;
+  const f = frame(), x = (e.clientX - f.left) / f.w, y = (e.clientY - f.top) / f.h;
+  if (x < 0 || y < 0 || x > 1 || y > 1) return;
+  taps.push({ x, y });
+  dots();
+  if (taps.length < 4) say("#ysay", NEXT[taps.length]);
+  else settle();
+});
+/** @param {string} src @param {{x:number,y:number}[]} [ready_] */
+async function use(src, ready_) {
+  im.src = src;
+  await im.decode();
+  photo = src;
+  begin();
+  if (ready_) {
+    taps = ready_;
+    dots();
+    settle();
+  }
+}
+const file = /** @type {HTMLInputElement} */ ($("#file"));
+file.addEventListener("change", async () => {
+  const f = file.files?.[0];
+  file.value = "";
+  if (!f) return;
+  try {
+    const b = await createImageBitmap(f), k = Math.min(1, 1800 / Math.max(b.width, b.height)), c = el("canvas", { width: Math.round(b.width * k), height: Math.round(b.height * k) });
+    c.getContext("2d").drawImage(b, 0, 0, c.width, c.height);
+    await use(c.toDataURL("image/jpeg", 0.9));
+  } catch {
+    say("#ysay", "This file did not open as a picture. A JPG or PNG photo works.");
+  }
+});
+$("#sample")?.addEventListener("click", () => use("./yard/sample.webp", [{ x: 0.17, y: 0.93 }, { x: 0.66, y: 0.93 }, { x: 0.585, y: 0.625 }, { x: 0.37, y: 0.625 }]));
+$("#turn")?.addEventListener("click", () => { turn = (turn + 1) % 4; settle(); });
+$("#again")?.addEventListener("click", begin);
+$("#other")?.addEventListener("click", () => {
+  photo = null;
+  taps = [];
+  yardView(false);
+  show("#pickphoto", true);
+  show("#withphoto", false);
+  say("#ysay", "Take a photo standing up, from one end of where the pool would go. Flat, open ground works best.");
+});
+$("#keep")?.addEventListener("click", () => { if (stage && taps.length === 4) el("a", { href: stage.snap(1800), download: "my-pool.jpg" }).click(); else say("#ysay", "Tap all four corners first."); });
 
-/* ---------- the depth marks */
-const gauge = $("#gauge"), marks = gauge ? $$("a", gauge) : [];
-function depth() {
-  const y = innerHeight * 0.5, ids = ["#yard", "#d3", "#d5", "#d8", "#night"];
-  let at = 0;
-  ids.forEach((s, i) => { const r = $(s)?.getBoundingClientRect(); if (r && r.top < y) at = i; });
-  marks.forEach((m, i) => (i === at ? m.setAttribute("aria-current", "true") : m.removeAttribute("aria-current")));
-  gauge?.style.setProperty("--at", String(at));
-  document.body.classList.toggle("bill-up", at === 2);
-  document.body.classList.toggle("wet", ($("#hl")?.getBoundingClientRect().top ?? 1e9) < innerHeight * 0.4 && at < 4);
-}
-/* One pool, two evenings: the same water is carried from the top of the page to the bottom. */
-let place = "day";
-function carry() {
-  const n = $("#night")?.getBoundingClientRect(), want = n && n.top < innerHeight * 1.6 ? "dusk" : "day";
-  if (!water || want === place) return;
-  place = want;
-  $(want === "dusk" ? "#evening" : "#hero")?.append(canvas);
-  if (want === "dusk" && water.L.h < -1) water.L.h = FULL;
-  if (want === "day" && !filled) water.L.h = EMPTY;
-  water.set("time", want);
-}
-addEventListener("scroll", () => {
-  if (!raf) raf = requestAnimationFrame(look);
-  depth();
-  carry();
-}, { passive: true });
-
-/* ---------- sending it */
+/* ---------- the price, the link and sending it */
+$("#price")?.addEventListener("click", () => {
+  const open = Boolean($("#bill")?.hidden);
+  show("#bill", open);
+  $("#price")?.setAttribute("aria-expanded", String(open));
+});
+$("#shutbill")?.addEventListener("click", () => { show("#bill", false); $("#price")?.setAttribute("aria-expanded", "false"); $("#price")?.focus(); });
+addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#bill")?.hidden) $("#shutbill")?.click(); });
+$("#share")?.addEventListener("click", async () => {
+  const link = `${location.origin}${location.pathname}?${toLink(pool)}#night`;
+  try { await navigator.clipboard.writeText(link); say("#share", "Link copied"); } catch { say("#share", link); }
+  setTimeout(() => say("#share", "Copy a link to this pool"), 3500);
+});
 const form = /** @type {HTMLFormElement|null} */ ($("#ask"));
 form?.addEventListener("submit", (e) => {
   e.preventDefault();
@@ -225,49 +388,41 @@ form?.addEventListener("submit", (e) => {
   }
   if (Object.keys(bad).length) return void $(bad.name ? "#n" : "#p")?.focus();
   const list = JSON.parse(get("tarn.leads") ?? "[]");
-  list.push({ id: `l${Date.now()}`, ...v, town: "", yard: String(f.yard), pool: { shape: pool.shape, stone: pool.stone, finish: pool.finish, extras: allowed(pool) }, at: Date.now(), state: "new" });
-  put("tarn.leads", JSON.stringify(list.slice(-40)));
-  const sent = $("#sent");
+  const pic = photo && taps.length === 4 ? small : (stage?.snap(520) ?? "");
+  list.push({ id: `l${Date.now()}`, ...v, town: "", yard: photo ? "Sent a photo of the yard" : "No yard photo yet", when: String(f.when), pic, pool: { ...copy(), extras: allowed(pool) }, at: Date.now(), state: "new" });
+  put("tarn.leads", JSON.stringify(list.slice(-6)));
+  const sent = $("#sent"), t = total(pool);
   form.hidden = true;
   if (sent) {
-    const p = $("p", sent), t = total(pool);
-    if (p) p.textContent = `Thank you, ${v.name.trim()}. ${SHAPES[pool.shape].name} in ${FINISHES[pool.finish].name.toLowerCase()}, ${money(t.low)} to ${money(t.high)}. This is a concept, so it stays in this browser and nobody will call.`;
+    say("#sent p", `Thank you, ${v.name.trim()}. ${SHAPES[pool.shape].name}, ${money(t.low)} to ${money(t.high)}, best time ${String(f.when).toLowerCase()}. This is a concept, so it stays in this browser and nobody will call.`);
     sent.hidden = false;
     sent.focus({ preventScroll: true });
   }
 });
+/** The last picture of their own yard, kept for the builder. */
+let small = "";
+setInterval(() => { if (at === "yard" && photo && taps.length === 4 && stage && !walking) small = stage.snap(520); }, 2500);
 
 /* ---------- start */
+const dock = $(".dock");
+if (dock) new ResizeObserver(() => root.style.setProperty("--dock", `${dock.offsetHeight}px`)).observe(dock);
+addEventListener("resize", () => { if (!box.hidden) dots(); });
 tell();
-const still = () => {
-  // No water can be drawn here: everything else works on top of the picture.
-  document.documentElement.classList.add("flat");
-  yard?.classList.add("live");
-  if (linked) fill(200);
-};
-if (water)
-  water
-    .start()
-    .then(() => {
-      yard?.classList.add("live");
-      if (linked) fill(2600);
-    })
-    .catch(still);
-else still();
-let words = "";
-async function letters() {
-  await document.fonts.load('900 100px "Overpass"');
-  const p = innerWidth / innerHeight < 0.8;
-  if (!cut || words === String(p)) return;
-  words = String(p);
-  cut.write(p ? ["What you", "pay for is", "under the", "water"] : ["What you pay for", "is under the water"], p ? 1.95 : 4.7, p ? 2 : 1);
-}
-new IntersectionObserver((e, o) => {
-  if (!e.some((x) => x.isIntersecting)) return;
-  o.disconnect();
-  letters().then(() => cut?.start()).then(() => { under.classList.add("live"); look(); }).catch(() => document.documentElement.classList.add("flat"));
-}, { rootMargin: "150% 0px" }).observe(under);
-addEventListener("resize", () => { letters(); look(); depth(); });
-depth();
-light(0);
-if (import.meta.env.DEV || location.search.includes("probe")) Object.assign(window, { tarn: { water, cut, fill } });
+for (const p of $$("[data-panel]")) p.hidden = p.dataset.panel !== at;
+document.body.dataset.stop = at;
+root.style.setProperty("--walk", String(STOPS.findIndex((s) => s.id === at)));
+$(`#stops [data-go="${at}"]`)?.setAttribute("aria-current", "step");
+/** @type {HTMLButtonElement} */ ($("#prev")).disabled = at === "arrive";
+if (stage) {
+  stage.start().then(() => {
+    ready = true;
+    scene.classList.add("live");
+    if (at !== "arrive") { full = true; stage.L.h = FULL; show("#tap", false); show("#begin", true); stage.extras(allowed(pool), ""); if (at === "water") stage.floor(-1); }
+    else if (linked) fill(2200);
+    else if (full) stage.fill(1200);
+    setTimeout(() => stage.ahead(), 900);
+  }).catch(flat);
+  canvas.addEventListener("webglcontextlost", (/** @type {Event} */ e) => { e.preventDefault(); flat(); });
+} else flat();
+if (hash === "yard") go("yard", true);
+if (import.meta.env.DEV || location.search.includes("probe")) Object.assign(window, { tarn: { stage, go, fill } });

@@ -1,5 +1,5 @@
 import { FINISHES, SHAPES, STONES, money, total } from "./pool.js";
-/** @typedef {{id:string, name:string, phone:string, town:string, yard:string, pool:import("./pool.js").Pool, at:number, state:"new"|"called"|"visit"|"signed"|"lost", sample?:boolean}} Lead */
+/** @typedef {{id:string, name:string, phone:string, town:string, yard:string, pool:import("./pool.js").Pool, at:number, state:"new"|"called"|"visit"|"signed"|"lost", sample?:boolean, when?:string, pic?:string}} Lead */
 export const STATES = { new: "Not called yet", called: "Called", visit: "Yard visit booked", signed: "Signed", lost: "Not going ahead" };
 /** @param {{name:string, phone:string}} f */
 export function check(f) {
@@ -35,5 +35,5 @@ export function samples(now) {
     ["Sample family C", "(512) 555-0188", "Wimberley", "On a slope", { shape: "long", stone: "cream", finish: "blue", extras: ["fence"] }, 70 * H, "visit"],
     ["Sample family D", "(830) 555-0163", "Boerne", "Open and flat", { shape: "long", stone: "grey", finish: "white", extras: [] }, 120 * H, "called"],
   ];
-  return L.map(([name, phone, town, yard, pool, ago, state], i) => ({ id: `s${i}`, name, phone, town, yard, pool, at: now - ago, state, sample: true }));
+  return L.map(([name, phone, town, yard, pool, ago, state], i) => ({ id: `s${i}`, name, phone, town, yard, pool, at: now - ago, state, sample: true, when: ["Morning", "Evening", "Afternoon", "Morning"][i] }));
 }

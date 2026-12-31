@@ -39,10 +39,11 @@ for (const f of files)
 const MB = 1024 * 1024;
 const budgets = [
   // what a phone needs before the pool can be filled
-  ["public/yard/long-cream-day-p.webp", 0.4 * MB],
-  ["public/yard/mirror-day-p.webp", 0.1 * MB],
+  ["public/yard/arrive-long-cream-p.webp", 0.3 * MB],
+  ["public/yard/z-arrive-p.webp", 0.06 * MB],
+  ["public/yard/env-day.webp", 0.15 * MB],
   ["src/fonts", 0.08 * MB],
-  ["public", 14 * MB],
+  ["public", 20 * MB],
 ];
 for (const [dir, max] of budgets) {
   if (!existsSync(dir)) continue;
@@ -52,11 +53,14 @@ for (const [dir, max] of budgets) {
 }
 
 
-for (const shape of ["long", "spa", "free"])
-  for (const stone of ["cream", "grey"])
-    for (const time of ["day", "dusk"]) for (const kind of ["d", "p"]) if (!existsSync(`public/yard/${shape}-${stone}-${time}-${kind}.webp`)) problems.push(`Missing picture ${shape}-${stone}-${time}-${kind}`);
-if (!readFileSync("pages/parts/end.html", "utf8").includes("This is a concept")) problems.push("The concept label is gone");
-for (const f of readdirSync("pages").filter((f) => f.endsWith(".html"))) if (!readFileSync(`pages/${f}`, "utf8").includes("<!-- part end -->")) problems.push(`${f} has no concept label`);
+for (const kind of ["d", "p"])
+  for (const stop of ["arrive", "stone", "water", "yours", "night"]) {
+    const need = [`yard/z-${stop}-${kind}`, `still/${stop}-${kind}`];
+    for (const shape of ["long", "spa", "free"]) for (const stone of ["cream", "grey"]) need.push(`yard/${stop}-${shape}-${stone}-${kind}`);
+    for (const f of need) if (!existsSync(`public/${f}.webp`)) problems.push(`Missing picture ${f}`);
+  }
+for (const f of ["pages/parts/end.html", "pages/home.html"]) if (!readFileSync(f, "utf8").includes("This is a concept")) problems.push("The concept label is gone");
+for (const f of readdirSync("pages").filter((f) => f.endsWith(".html") && f !== "home.html")) if (!readFileSync(`pages/${f}`, "utf8").includes("<!-- part end -->")) problems.push(`${f} has no concept label`);
 
 if (problems.length) {
   console.error(problems.map((p) => `✗ ${p}`).join("\n"));

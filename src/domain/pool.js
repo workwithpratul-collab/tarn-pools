@@ -67,11 +67,28 @@ export function fromLink(q) {
 /** @param {Pool} p */
 export const toLink = (p) => new URLSearchParams({ shape: p.shape, stone: p.stone, finish: p.finish, extras: p.extras.join(",") }).toString();
 
-/** The five layers under the water, from the top down, with where each sits in the picture. */
+/** The places in the yard, in the order people walk them. */
+export const STOPS = [
+  { id: "arrive", name: "Arrive" },
+  { id: "stone", name: "Shape and stone" },
+  { id: "water", name: "The water" },
+  { id: "yours", name: "Make it yours" },
+  { id: "yard", name: "Your backyard" },
+  { id: "night", name: "First evening" },
+];
+/** Sample terms. A real builder puts in what his lender offers. */
+export const TERMS = { down: 0.1, years: 15, rate: 0.085 };
+/** What the middle of the range costs each month. @param {{low:number, high:number}} t */
+export function monthly(t) {
+  const r = TERMS.rate / 12, n = TERMS.years * 12, loan = ((t.low + t.high) / 2) * (1 - TERMS.down);
+  return Math.round((loan * r) / (1 - (1 + r) ** -n) / 10) * 10;
+}
+
+/** The five layers under the water, from the top down. */
 export const LAYERS = [
-  { id: "finish", z: -3.29, band: [-3.62, -2.98], name: "The finish", spec: "½ inch, troweled by hand in one day", why: "The only layer you touch. Done over two days, it dries in patches." },
-  { id: "shell", z: -3.9, band: [-4.3, -3.64], name: "The concrete shell", spec: "10 inches thick at the floor", why: "Sprayed at high pressure so there are no air pockets. This is what holds the water in." },
-  { id: "steel", z: -4.57, band: [-4.92, -4.3], name: "The steel", spec: "Bars every 8 inches, tied at each crossing", why: "Texas clay swells and shrinks. The steel is what stops a crack." },
-  { id: "pipes", z: -5.1, band: [-5.4, -4.86], name: "The pipes", spec: "Pressure tested before we cover them", why: "A leak here means breaking the floor to fix it, so you get a photo of the gauge." },
-  { id: "gravel", z: -5.7, band: [-6.1, -5.42], name: "The gravel bed", spec: "6 inches, washed and packed", why: "Lets ground water move away, so an empty pool is not pushed up out of the ground." },
+  { id: "finish", name: "The finish", spec: "½ inch, troweled by hand in one day", why: "The only layer you touch. Done over two days, it dries in patches." },
+  { id: "shell", name: "The concrete shell", spec: "10 inches thick at the floor", why: "Sprayed at high pressure so there are no air pockets. This is what holds the water in." },
+  { id: "steel", name: "The steel", spec: "Bars every 8 inches, tied at each crossing", why: "Texas clay swells and shrinks. The steel is what stops a crack." },
+  { id: "pipes", name: "The pipes", spec: "Pressure tested before we cover them", why: "A leak here means breaking the floor to fix it, so you get a photo of the gauge." },
+  { id: "gravel", name: "The gravel bed", spec: "6 inches, washed and packed", why: "Lets ground water move away, so an empty pool is not pushed up out of the ground." },
 ];
