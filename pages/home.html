@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+<!-- part head -->
+    <title>Tarn Pools: custom pools in the Texas Hill Country</title>
+    <meta name="description" content="Design your pool, watch it fill, and see what each part costs before you call. A concept site." />
+    <link rel="stylesheet" href="/src/styles/base.css" />
+    <link rel="stylesheet" href="/src/styles/home.css" />
+    <script type="module" src="/src/home.js"></script>
+  </head>
+  <body class="home">
+<!-- part top -->
+    <main id="main">
+      <section class="yard" id="yard" data-depth="0" aria-labelledby="h1">
+        <picture class="still"><source media="(max-aspect-ratio: 4/5)" srcset="%up%yard/long-cream-day-p.webp" /><img src="%up%yard/long-cream-day-d.webp" width="1920" height="1080" alt="An empty stone pool in front of a limestone house with oak trees" fetchpriority="high" /></picture>
+        <div class="glass" id="hero"></div>
+        <div class="over">
+          <h1 id="h1">Custom pools, built in the Texas Hill Country</h1>
+          <div class="fill" id="fill">
+            <p>Concrete pools, priced part by part before you call.</p>
+            <button type="button" class="go" id="tap">Fill it with water</button>
+          </div>
+          <div class="dock" id="dock" hidden>
+            <h2 id="hs">Choose a shape</h2>
+            <div class="tiles three" role="group" aria-labelledby="hs">
+<!-- list shapes -->
+            </div>
+            <p class="say" id="say" aria-live="polite"></p>
+          </div>
+        </div>
+        <p class="hint" id="hint" hidden>Tap the water, or scroll down into it</p>
+      </section>
+
+      <section class="under" id="under" aria-label="Under the water">
+        <div class="tank"><div class="glass" id="cut"></div><picture class="still2"><img src="%up%yard/cut-day.webp" width="2160" height="3276" alt="" loading="lazy" /></picture></div>
+        <div class="deep line" data-depth="0"><h2 class="sr" id="hl">What you pay for is under the water</h2></div>
+        <div class="deep" id="d3" data-depth="3">
+          <div class="slab">
+            <h2 id="hf">The finish decides the color of the water</h2>
+            <p>Water has almost no color of its own. What you see is the wall behind it.</p>
+            <div class="tiles two" role="group" aria-labelledby="hf">
+<!-- list finishes -->
+            </div>
+          </div>
+        </div>
+        <div class="deep" id="d5" data-depth="5">
+          <div class="slab bill">
+            <h2>What this pool costs</h2>
+            <ol id="parts"></ol>
+            <p class="sum"><span>All of it</span><b id="sum"></b></p>
+            <fieldset><legend>Add or take away</legend>
+<!-- list extras -->
+            </fieldset>
+            <p class="say" id="xsay" aria-live="polite"></p>
+            <p class="note">A sample price range. The real one comes after a test dig, because rock changes the digging.</p>
+          </div>
+        </div>
+        <div class="deep floor" id="d8" data-depth="8">
+          <div class="pin">
+            <h2>Five layers nobody shows you</h2>
+            <div class="tell" id="tell" aria-live="polite"><h3></h3><p class="spec"></p><p class="why"></p></div>
+            <div class="layers" role="group" aria-label="Layers">
+<!-- list layers -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="night" id="night" data-depth="0" aria-labelledby="hn">
+        <picture class="still"><source media="(max-aspect-ratio: 4/5)" srcset="%up%yard/long-cream-dusk-p.webp" /><img src="%up%yard/long-cream-dusk-d.webp" width="1920" height="1080" alt="The same pool in the evening, lit from inside" loading="lazy" /></picture>
+        <div class="glass" id="evening"></div>
+        <div class="over">
+          <h2 id="hn">Your pool, on its first warm evening</h2>
+          <p class="mine" id="mine"></p>
+          <div class="tiles stone" role="group" aria-label="Terrace stone">
+<!-- list stones -->
+          </div>
+          <form id="ask" novalidate>
+            <div class="fld"><label for="n">Your name</label><input id="n" name="name" autocomplete="name" required /><p class="err" id="en"></p></div>
+            <div class="fld"><label for="p">Phone</label><input id="p" name="phone" type="tel" inputmode="tel" autocomplete="tel" required /><p class="err" id="ep"></p></div>
+            <div class="fld"><label for="y">Your yard</label><select id="y" name="yard"><option>Open and flat</option><option>On a slope</option><option>Large, with trees</option><option>Not sure</option></select></div>
+            <button type="submit" class="go">Send us this pool</button>
+          </form>
+          <p class="note">We call once, within a day, with this pool in front of us. In this concept nothing is sent.</p>
+          <div class="sent" id="sent" hidden tabindex="-1"><h3>We have your pool</h3><p></p><a class="go" href="%up%office/">See what the builder sees</a></div>
+        </div>
+      </section>
+    </main>
+    <nav class="gauge" id="gauge" aria-label="Depth"><i aria-hidden="true"></i><a href="#yard">0</a><a href="#d3">3 <small>ft</small></a><a href="#d5">5 <small>ft</small></a><a href="#d8">8 <small>ft</small></a><a href="#night">Out</a></nav>
+<!-- part end -->
+  </body>
+</html>

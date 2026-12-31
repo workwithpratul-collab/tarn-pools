@@ -1,0 +1,2 @@
+<!doctype html><style>body{margin:0}canvas{width:100vw;height:100vh;display:block}</style><canvas id=c></canvas><script type=module>
+import {makePool} from "/src/water/pool.js"; const q=new URLSearchParams(location.search); const s={shape:q.get("s")||"long",stone:q.get("st")||"cream",finish:q.get("f")||"white",time:q.get("t")||"day",extras:[]}; window.P=makePool(c,{base:"/yard/",kind:q.get("k")||"d",state:s}); await P.start(); P.L.h=-.1; window.ok=1</script>
