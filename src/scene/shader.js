@@ -35,7 +35,7 @@ void main(){
 export const FRAG = `#version 300 es
 precision highp float;
 in vec2 v; out vec4 o;
-uniform sampler2D A, B, DA, DB, ED, EN, EZ, EZN;   // the two pictures and their depth; what the water mirrors by day and evening
+uniform sampler2D W; uniform sampler2D A, B, DA, DB, ED, EN, EZ, EZN;   // the two pictures and their depth; what the water mirrors by day and evening
 uniform float pit, lit5; uniform float s, wipe, h, t, dusk, stir, px, lens, fenceUp, shut, warm, yard, lamp; uniform int two;
 uniform vec4 crop; uniform vec3 eye, fwd, right, up, finish, was; uniform vec2 span, still_;
 uniform int shape, shapeB; uniform float fin; uniform vec4 drop[8]; uniform vec3 stone;
@@ -77,10 +77,8 @@ vec4 land(vec3 a, vec3 d){
   }
   return vec4(a + d * k, wall);
 }
-float web(vec2 p){ // sunlight gathered by the ripples into fine moving threads
-  p += .35 * vec2(noise(p * .7 + t * .10), noise(p * .7 - t * .09 + 5.)); vec2 q = mod(p * 1.55, 6.2832) - 250., i = q; float c = 1.;
-  for (int n = 0; n < 4; n++){ float u = t * .55 * (1. - 3.5 / float(n + 1)); i = q + vec2(cos(u - i.x) + sin(u + i.y), sin(u - i.y) + cos(u + i.x)); c += 1. / length(vec2(q.x / (sin(i.x + u) / .005), q.y / (cos(i.y + u) / .005))); }
-  c = 1.17 - pow(c / 4., 1.4); return clamp(pow(abs(c), 8.), 0., 2.2);
+float web(vec2 p){ // the tile below, bent a little so nobody sees it repeat
+  return texture(W, (p + .35 * vec2(noise(p * .7 + t * .10), noise(p * .7 - t * .09 + 5.))) * .24669).r * 2.2;
 }
 float light_(vec2 p, float down){ return web(p) * .62 + web(p * 1.37 + 11.) * .38 * smoothstep(.2, 1.4, down); }
 vec2 slope(vec2 p){
@@ -132,7 +130,7 @@ vec3 under(vec3 d, vec3 tint){ // the camera has its nose under the water
   } else { path = distance(q.xyz, p); c = surf(q, tint, path) * lit(q, wn(q), h); }
   c = c * exp(-ABS * path) + fogc * (1. - exp(-path * .15));
   vec3 L = normalize(vec3(SUN.xy / 1.33, .78)); float ray = 0., len = min(path, 9.); // shafts of light
-  for (int i = 0; i < 8; i++){ vec3 w = p + d * len * (float(i) + .3 + .5 * hash(v * 991.)) / 8.; vec2 e = w.xy + L.xy / L.z * (h - w.z); ray += smoothstep(.25, 1.1, web(e * .55)) * step(sdf(e), 0.) * exp(-(h - w.z) * .5); }
+  for (int i = 0; i < 8; i++){ vec3 w = p + d * len * (float(i) + .3 + .5 * hash(v * 991.)) / 8.; vec2 e = w.xy + L.xy / L.z * (h - w.z); ray += smoothstep(.25, 1.1, texture(W, e * .1357).r * 2.2) * step(sdf(e), 0.) * exp(-(h - w.z) * .5); }
   c += vec3(.55, .95, .95) * ray / 8. * len * .055 * (1. - dusk * .8);
   float m = 0.; for (int i = 0; i < 3; i++){ float f = float(i) + 1.; vec2 u = v * vec2(9., 9. * span.y / span.x) * f + vec2(sin(t * .13 + f) * .4, t * .07 * f); vec2 k = floor(u); vec2 g = fract(u) - .5 - (vec2(hash(k + f), hash(k * 1.7 + f)) - .5) * .7; m += smoothstep(.030, .0, length(g)) * step(.62, hash(k + 3. * f)) / f; }
   return c * mix(.86, 1., dusk) + m * .08;
@@ -149,8 +147,8 @@ void main(){
   vec3 c = lin(base); float dl = dot(d, fwd);
   vec3 tint; vec3 env = vec3(0.);
   if (yard > .5){ zz = 1e4; if (floor_){ float e = sdf(a.xy); if (e > 0. && e < .42){ vec2 u = a.xy; float n = fbm(u * 5.) * .5 + fbm(u * 22.) * .3; float al = atan(a.y - 10.5, a.x) * 9.; vec3 st = stone * (.78 + .42 * n); st *= smoothstep(.0, .03, e) * .3 + .7; float sh = smoothstep(.42, .40, e); c = mix(c, st, sh); } else if (e >= .42 && e < .62) c *= mix(.72, 1., smoothstep(.42, .62, e)); } }
-  bool wet = false;
-  if (d.z < -.004){
+  bool wet = false, below = lens > 0. && v.y < lens - .03; // under the waterline nothing above it has to be worked out
+  if (d.z < -.004 && !below){
     float rim = -sdf(a.xy), dist = distance(eye, a) * dl;
     if (rim > 0. && zz > dist - (eye.z > 0. ? .25 : 1e3) - .02 * dist){
       vec4 q = land(a, d); tint = mix(was, finish, smoothstep(-.12, .12, fin * 14. - (a.y - 4.4 + a.x * .5)));
@@ -169,7 +167,7 @@ void main(){
       c = eye.z > 0. ? mix(lin(base), c, smoothstep(0., .006 + px * 1.2 * dist, rim) * (yard > .5 ? 1. : 1.)) : c;
     }
   }
-  if (fenceUp > .001 && eye.z > 0.){ // clear panels, seen through and lightly mirrored
+  if (fenceUp > .001 && eye.z > 0. && !below){ // clear panels, seen through and lightly mirrored
     for (int i = 0; i < 2; i++){
       bool side = i == 1; float k2 = side ? (-8.9 - eye.x) / d.x : (18.9 - eye.y) / d.y; if (k2 <= 0.) continue; vec3 p = eye + d * k2; if (k2 * dl > zz * 1.01 + .03) continue;
       float along = side ? p.y - .2 : p.x + 8.9, len = side ? 18.7 : 17.8, top = 1.22 * fenceUp; if (along < 0. || along > len || p.z < 0. || p.z > top) continue;
@@ -177,10 +175,17 @@ void main(){
       if (p.z > .07){ vec3 m = envAt(p, reflect(d, n)); vec3 gl = mix(c * vec3(.93, .97, .955), m, f * .75) + vec3(.010, .014, .013) * (1. - dusk); float e = smoothstep(w + .007, .005, min(top - p.z, seam)); c = mix(gl, mix(vec3(.45, .60, .55), vec3(.10, .15, .15), dusk), e * .5); }
       float post = min(abs(u - .3), abs(u - 1.2)); if (p.z < .17 && post < .026) c = mix(vec3(.42, .42, .40), vec3(.06, .06, .065), dusk) * (.6 + .6 * smoothstep(-.026, .02, u - (u < .75 ? .3 : 1.2))); }
   }
-  if (warm > .001 && eye.z > 0.){ float sum = 0.; for (int i = 0; i < 6; i++){ float z = .06 + float(i) * .16; vec3 p; if (abs(d.z) < 1e-3) continue; float k2 = (z - eye.z) / d.z; if (k2 <= 0. || k2 * dl > zz) continue; p = eye + d * k2; float in_ = smoothstep(.15, -.5, sdf(p.xy)); if (in_ <= 0.) continue; float n = fbm(p.xy * vec2(1.5, 1.1) + vec2(t * .10 + z * 1.6, -t * .22 - z * 2.2)); sum += in_ * smoothstep(.42, .80, n) * (1. - float(i) / 7.); } c = mix(c, mix(vec3(.92, .93, .92), vec3(.34, .40, .42), dusk), clamp(sum * mix(.17, .09, dusk) * warm, 0., .40)); }
+  if (warm > .001 && eye.z > 0. && !below){ float sum = 0.; for (int i = 0; i < 6; i++){ float z = .06 + float(i) * .16; vec3 p; if (abs(d.z) < 1e-3) continue; float k2 = (z - eye.z) / d.z; if (k2 <= 0. || k2 * dl > zz) continue; p = eye + d * k2; float in_ = smoothstep(.15, -.5, sdf(p.xy)); if (in_ <= 0.) continue; float n = fbm(p.xy * vec2(1.5, 1.1) + vec2(t * .10 + z * 1.6, -t * .22 - z * 2.2)); sum += in_ * smoothstep(.42, .80, n) * (1. - float(i) / 7.); } c = mix(c, mix(vec3(.92, .93, .92), vec3(.34, .40, .42), dusk), clamp(sum * mix(.17, .09, dusk) * warm, 0., .40)); }
   if (lens > 0.){ // the waterline across the lens
     float y = lens + .010 * sin(v.x * 7. + t * 1.1) + .006 * sin(v.x * 17. - t * 1.7) + .004 * sin(v.x * 31. + t * 2.9), e = v.y - y; tint = finish;
     if (e < .012){ vec3 u = tone(under(d, tint)); float band = smoothstep(.012, .0, e); c = mix(c * .8, u, band); c = mix(c, vec3(.75, .93, .95) * mix(1., .3, dusk), smoothstep(.006, .0, abs(e)) * .55); c *= 1. - .35 * smoothstep(.022, .004, -e) * smoothstep(-.03, -.004, e); } }
   if (yard > .5 && (uv.x < 0. || uv.x > 1. || uv.y < 0. || uv.y > 1.)) c = vec3(.0065, .0143, .0109);
   vec3 out_ = pow(max(c, 0.), vec3(1. / 2.2)); o = vec4(out_ + (hash(v * 731. + fract(t)) - .5) / 255., 1.);
 }`;
+
+/** Sunlight gathered by the ripples into fine moving threads: one small tile, drawn once for each picture. */
+export const CAUSTIC = `#version 300 es
+precision highp float; in vec2 v; out vec4 o; uniform float t;
+void main(){ vec2 q = v * 6.28318 - 250., i = q; float c = 1.;
+  for (int n = 0; n < 5; n++){ float u = t * .55 * (1. - 3.5 / float(n + 1)); i = q + vec2(cos(u - i.x) + sin(u + i.y), sin(u - i.y) + cos(u + i.x)); c += 1. / length(vec2(q.x / (sin(i.x + u) / .005), q.y / (cos(i.y + u) / .005))); }
+  c = 1.17 - pow(c / 5., 1.4); o = vec4(vec3(clamp(pow(abs(c), 8.), 0., 2.2) / 2.2), 1.); }`;

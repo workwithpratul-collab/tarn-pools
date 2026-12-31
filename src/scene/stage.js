@@ -1,6 +1,6 @@
 import { RATIO, between, look, view } from "./cams.js";
 import { calm, picture, program, rings, slow, texture } from "./gl.js";
-import { FRAG, VERT, WARP_F, WARP_V } from "./shader.js";
+import { CAUSTIC, FRAG, VERT, WARP_F, WARP_V } from "./shader.js";
 
 /** @typedef {import("../domain/pool.js").Pool} Pool */
 /** @typedef {{key:string, stop:string, view:import("./cams.js").View, color:WebGLTexture, depth:WebGLTexture}} Plate */
@@ -18,8 +18,8 @@ export function makeStage(canvas, { base, kind, pool, stop = "arrive" }) {
   const got = canvas.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" });
   if (!got) return null;
   const gl = got;
-  const warp = program(gl, WARP_V, WARP_F), water = program(gl, VERT, FRAG);
-  if (!warp || !water) return null;
+  const warp = program(gl, WARP_V, WARP_F), water = program(gl, VERT, FRAG), threads = program(gl, VERT, CAUSTIC);
+  if (!warp || !water || !threads) return null;
   const vao = gl.createVertexArray(), none = gl.createVertexArray();
   gl.bindVertexArray(vao);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -29,6 +29,11 @@ export function makeStage(canvas, { base, kind, pool, stop = "arrive" }) {
   const grid = kind === "p" ? [150, 300] : [320, 180];
   gl.useProgram(water.p);
   ["A", "B", "DA", "DB", "ED", "EN", "EZ", "EZN"].forEach((n, i) => gl.uniform1i(water.u(n), i));
+  gl.uniform1i(water.u("W"), 10);
+  const TILE = kind === "p" ? 192 : 288, tile = texture(gl, null, { w: TILE, h: TILE, wrap: true }), tileFb = gl.createFramebuffer();
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, tileFb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tile, 0);
   gl.useProgram(warp.p);
   gl.uniform1i(warp.u("C"), 8);
   gl.uniform1i(warp.u("Z"), 9);
@@ -161,7 +166,7 @@ export function makeStage(canvas, { base, kind, pool, stop = "arrive" }) {
     }
   }
   function draw(/** @type {number} */ ms) {
-    if (!A || !layers.length || !warp || !water) return;
+    if (!A || !layers.length || !warp || !water || !threads) return;
     const t = calm() ? 3 : (ms / 1000) % 900, going = Boolean(B) && !L.wipe, two = Boolean(B);
     L.leanX += (aimX - L.leanX) * 0.05;
     L.leanY += (aimY - L.leanY) * 0.05;
@@ -176,6 +181,15 @@ export function makeStage(canvas, { base, kind, pool, stop = "arrive" }) {
       lay(A, 0, cam, t, going ? L.s : 0);
       if (B) lay(B, 1, cam, t, going ? 1 - L.s : 0);
     }
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.CULL_FACE);
+    gl.bindVertexArray(vao);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, tileFb);
+    gl.viewport(0, 0, TILE, TILE);
+    gl.useProgram(threads.p);
+    gl.uniform1f(threads.u("t"), t);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    bind(10, tile);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.disable(gl.DEPTH_TEST);
@@ -227,8 +241,8 @@ export function makeStage(canvas, { base, kind, pool, stop = "arrive" }) {
     last = ms;
     if (gap < 400 && !slow) {
       late = Math.max(0, late + (gap > 21 ? 1 : -0.35));
-      if (late > 14 && scale > 0.45) {
-        scale *= 0.85;
+      if (late > 6 && scale > 0.45) {
+        scale *= gap > 34 ? 0.72 : 0.86;
         late = 0;
         size();
       }
