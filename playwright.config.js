@@ -8,6 +8,8 @@ const launchOptions = {
 
 export default defineConfig({
   testDir: "tests/e2e",
+  timeout: 60000,
+  workers: process.env.CI ? 1 : undefined,
   use: { baseURL: "http://localhost:4173" },
   // ENGINES=1 runs Safari's engine and Firefox instead. GitHub does this on every push.
   projects: process.env.ENGINES

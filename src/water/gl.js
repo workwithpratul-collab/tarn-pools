@@ -79,7 +79,10 @@ export function loop(canvas, draw, size) {
       size(scale);
     }
     draw(ms);
-    if (on && !still) raf = requestAnimationFrame(frame);
+    if (!on || still) return;
+    // the browser tests run on machines without a graphics chip: a few pictures a second are enough there
+    if (fixed) raf = window.setTimeout(() => requestAnimationFrame(frame), 250);
+    else raf = requestAnimationFrame(frame);
   };
   const still = calm(), fixed = location.search.includes("probe");
   const wake = () => {

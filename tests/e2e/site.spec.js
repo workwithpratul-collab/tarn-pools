@@ -40,10 +40,11 @@ test("the pool fills when it is asked to, and only then the shapes appear", asyn
 test("a new shape changes the picture, the words and the price", async ({ page }) => {
   await full(page);
   const before = await page.locator("#sum").textContent();
-  const shot = await page.locator("#hero canvas").screenshot();
+  const shot = (await page.locator("html.flat").count()) ? Buffer.alloc(0) : await page.locator("#hero canvas").screenshot();
   await page.locator('[data-shape="spa"]').click();
   await expect(page.locator("#say")).toContainText("spa 7");
   await expect(page.locator("#sum")).not.toHaveText(before ?? "");
+  if (await page.locator("html.flat").count()) return; // no graphics here, so there is no moving picture to compare
   await page.waitForTimeout(4000);
   expect(Buffer.compare(shot, await page.locator("#hero canvas").screenshot())).not.toBe(0);
 });

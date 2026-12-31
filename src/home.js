@@ -239,10 +239,21 @@ form?.addEventListener("submit", (e) => {
 
 /* ---------- start */
 tell();
-water?.start().then(() => {
+const still = () => {
+  // No water can be drawn here: everything else works on top of the picture.
+  document.documentElement.classList.add("flat");
   yard?.classList.add("live");
-  if (linked) fill(2600);
-}).catch(() => document.documentElement.classList.add("flat"));
+  if (linked) fill(200);
+};
+if (water)
+  water
+    .start()
+    .then(() => {
+      yard?.classList.add("live");
+      if (linked) fill(2600);
+    })
+    .catch(still);
+else still();
 let words = "";
 async function letters() {
   await document.fonts.load('900 100px "Overpass"');
