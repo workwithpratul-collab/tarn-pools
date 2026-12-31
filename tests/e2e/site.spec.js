@@ -202,10 +202,7 @@ test("nothing in the bottom bar touches anything else", async ({ page }) => {
   await quick(page);
   for (const w of [360, 720, 800, 900, 1024, 1140, 1280, 1419, 1420, 1500, 1600, 1920]) {
     await page.setViewportSize({ width: w, height: 760 });
-    await page.waitForTimeout(150);
-    const gap = await page.evaluate(() => { const nav = [...document.querySelectorAll(".dock nav button")].map((b) => b.getBoundingClientRect()).filter((r) => r.width), p = /** @type {Element} */ (document.querySelector("#price")).getBoundingClientRect(), d = /** @type {Element} */ (document.querySelector(".dock")).getBoundingClientRect(), s = /** @type {Element} */ (document.querySelector("#panels")).getBoundingClientRect(); return { price: Math.min(...nav.map((r) => r.left)) - p.right, end: d.right - Math.max(...nav.map((r) => r.right)), panel: s.right <= d.left + 1 || s.bottom <= d.top + 1 }; });
-    expect(gap.price, `price at ${w}`).toBeGreaterThan(3);
-    expect(gap.end, `end at ${w}`).toBeGreaterThan(3);
-    expect(gap.panel, `panel at ${w}`).toBe(true);
+    // a slow machine needs a moment to write the short price after the window shrinks
+    await expect.poll(() => page.evaluate(() => { const nav = [...document.querySelectorAll(".dock nav button")].map((b) => b.getBoundingClientRect()).filter((r) => r.width), p = /** @type {Element} */ (document.querySelector("#price")).getBoundingClientRect(), d = /** @type {Element} */ (document.querySelector(".dock")).getBoundingClientRect(), s = /** @type {Element} */ (document.querySelector("#panels")).getBoundingClientRect(); return [Math.min(...nav.map((r) => r.left)) - p.right > 3, d.right - Math.max(...nav.map((r) => r.right)) > 3, s.right <= d.left + 1 || s.bottom <= d.top + 1]; }), { message: `price, end and panel at ${w}`, timeout: 4000 }).toEqual([true, true, true]);
   }
 });
